@@ -187,6 +187,8 @@ export default class Elites {
         e.cast = null;
         e.skillLeft = s.every;
         skill.fire(this, e, cast, player);
+        // 시즌 2 상사 그림: 기술이 나가는 순간의 자세 (data motion.fire)
+        e.act?.('fire');
         continue;
       }
       if (e.stunLeft > 0) continue;

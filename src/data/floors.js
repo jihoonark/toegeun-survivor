@@ -10,6 +10,7 @@
 //     floor     바닥 무늬 { pattern: 'carpet' | 'tile', base, dark, light } (색은 '#rrggbb')
 //     light     조명 색을 화면 전체에 얇게 덮는다 { color: 0xrrggbb, alpha } (없으면 null)
 //     music     배경음악 이름 (src/data/music.js)
+//     wall      시즌 2 창가 벽 그림 이름 (public/s2/wall-<이름>.png, 없으면 벽 없음)
 //   map       맵. 좌표는 픽셀, 가구는 발밑(아래쪽 가운데) 기준
 //     width, height   맵 크기 (화면 480x270 보다 넓게, 카메라가 따라간다)
 //     start           주인공이 시작하는 곳 [x, y]
@@ -41,6 +42,8 @@ export const FLOORS = [
       floor: { pattern: 'carpet', base: '#565e74', dark: '#4b5266', light: '#626b82' },
       light: null,
       music: 'game',
+      // 시즌 2: 맵 위쪽 창가 벽 그림 (public/s2/wall-<이름>.png)
+      wall: 'sunset',
     },
     map: {
       width: 960,

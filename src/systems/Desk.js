@@ -10,6 +10,7 @@ import PcScreen from './PcScreen.js';
 import Sfx from './Sfx.js';
 import { addText } from './Text.js';
 import { drawEdgeArrow } from './EdgeArrow.js';
+import { s2, RENDER } from './View.js';
 
 // 내 자리 (GAME_SPEC.md 12장): 사무실 가운데 내 책상. 언제든 들르는 거점
 // - 열려 있으면 책상 위에 "퀴즈!"와 알림 배지. 닫혀 있으면 다시 열리기까지 남은 분
@@ -36,7 +37,9 @@ export default class Desk {
     this.sfx = new Sfx(scene);
     pcScreen ??= new PcScreen(scene.game.canvas, d.screen);
 
-    scene.add.image(this.x, this.y, OFFICE_TEXTURES.myDesk).setOrigin(0.5, 1).setDepth(this.y);
+    // 시즌 2 그림이 있으면 그것 ("내 자리": 선인장·가족사진·에너지 음료)
+    const art = s2(scene, 'my-desk');
+    scene.add.image(this.x, this.y, art ?? OFFICE_TEXTURES.myDesk).setOrigin(0.5, 1).setDepth(this.y).setScale(art ? 1 / RENDER : 1);
     // 밝은 바닥(14층)에서도 읽히게 외곽선을 두른다
     this.label = addText(scene, this.x, this.y - d.labelOffsetY, '내 자리', { size: CONFIG.ui.smallFontSize, color: CONFIG.colors.textDim, stroke: CONFIG.ui.bodyStroke })
       .setDepth(CONFIG.depth.flying);
@@ -140,7 +143,8 @@ export default class Desk {
     this.hideHud(true);
     cam.stopFollow();
     cam.pan(this.x, this.y + d.monitorOffsetY, d.zoomDuration, 'Sine.easeInOut');
-    cam.zoomTo(d.zoom, d.zoomDuration, 'Sine.easeInOut', false, async (_cam, progress) => {
+    // 시즌 2: 본 카메라는 원래 render 배 확대돼 있다
+    cam.zoomTo(d.zoom * CONFIG.screen.render, d.zoomDuration, 'Sine.easeInOut', false, async (_cam, progress) => {
       if (progress < 1) return;
       scene.scene.pause();
       const result = await pcScreen.quiz(event, this.nextQuiz(), { onMessage: () => this.sfx.play('ping') });
@@ -155,7 +159,7 @@ export default class Desk {
     const cam = scene.cameras.main;
     const player = scene.player;
     cam.pan(player.x, player.y, d.returnDuration, 'Sine.easeInOut');
-    cam.zoomTo(1, d.returnDuration, 'Sine.easeInOut', false, (_cam, progress) => {
+    cam.zoomTo(CONFIG.screen.render, d.returnDuration, 'Sine.easeInOut', false, (_cam, progress) => {
       if (progress < 1) return;
       const lerp = CONFIG.camera.followLerp;
       cam.startFollow(player, true, lerp, lerp);

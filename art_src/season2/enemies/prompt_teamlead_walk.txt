@@ -1,0 +1,7 @@
+Create a WALK CYCLE SPRITE SHEET of the TEAM LEADER from the attached model sheet (middle-aged man, short neat black hair with grey strands, stern frowning face, grey suit, green necktie, thick document bundle with a black binder clip and yellow/orange sticky tabs).
+Layout: a clean grid of 3 rows and 4 columns (12 full-body figures), evenly spaced, no overlapping, every figure the same height, the feet of each row on the same baseline (the last attached image shows the hero walk sheet of this game: copy that exact layout).
+- Row 1: walking TOWARD the viewer (front view). 4 frames: left foot forward, passing, right foot forward, passing.
+- Row 2: walking AWAY from the viewer (back view). Same 4 frames.
+- Row 3: walking to the RIGHT (side view, facing right). Same 4 frames, clear leg steps and arm swing.
+Keep holding the same prop in the same hand while walking.
+Match the character and the art style of the attached reference images EXACTLY (same face, hair, outfit, colors, chibi proportions, clean hand-painted cel-shaded cartoon with bold smooth outlines). Fictional character, not a real person. Plain pure white background (#ffffff), wide 16:9 landscape layout. No text, no letters, no numbers, no logos. Only a very soft small shadow under each figure. No background objects.

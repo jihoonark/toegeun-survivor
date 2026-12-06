@@ -1,0 +1,15 @@
+Create an official CHARACTER MODEL SHEET for the hero of a 2D cartoon action game, on a plain pure white background (#ffffff), wide 16:9 landscape layout.
+
+Match the art style of the attached reference image exactly (clean hand-painted cel-shaded cartoon, bold smooth dark outlines, vibrant colors, polished mobile game look). The hero in the reference is this character; keep the same face and outfit, but draw him cleanly and consistently.
+
+The hero: a tired but determined young Korean office worker, chibi proportions (head about 1/3 of total height, about 2.5 heads tall).
+- Hair: messy fluffy dark brown hair, a few strands sticking up, side bangs.
+- Face: dark tired circles under the eyes, thick dark eyebrows, big expressive dark brown eyes, small nose.
+- Outfit: white dress shirt with sleeves rolled up to the elbows, red necktie slightly loose, dark navy trousers with a brown belt, brown shoes.
+- A blue lanyard around the neck with a plain light-blue employee ID card (no text, no photo detail needed, just a small face silhouette).
+
+Layout (all on the same white background, evenly spaced, same scale, no overlapping):
+Top row, four full-body standing poses: front view, three-quarter view, side view facing right, back view.
+Bottom row, six head-and-shoulders face close-ups: tired neutral, determined/angry battle face, surprised, crying in despair (overtime), big happy smile (leaving work on time), smug grin.
+
+No text, no labels, no letters, no numbers, no logos anywhere. No background objects, no floor shadows except a very soft small shadow under each full-body pose.

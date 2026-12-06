@@ -23,3 +23,8 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# 시즌 2 AI 그림 원본(art_src)은 크기가 커서 올리지 않는다 (게임용으로 줄인 그림은 public/s2)
+art_src/**/*.png
+art_src/**/*.jpg
+

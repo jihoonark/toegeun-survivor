@@ -1,0 +1,10 @@
+Create a WALK CYCLE SPRITE SHEET for the hero of a 2D top-down three-quarter-view cartoon action game, on a plain pure white background (#ffffff), wide 16:9 landscape layout.
+
+The attached images are the official model sheet, body reference and face reference of this hero. Match his face, hair, outfit, colors, chibi proportions and art style EXACTLY in every frame (same size in every frame).
+
+Layout: a clean grid of 3 rows and 4 columns (12 full-body figures), evenly spaced, no overlapping, every figure the same height, the feet of each row on the same baseline.
+- Row 1: walking TOWARD the viewer (front view, facing down the screen). 4 frames of a walk cycle: left foot forward, passing (feet together, body slightly higher), right foot forward, passing. Arms swing opposite to the legs.
+- Row 2: walking AWAY from the viewer (back view, we see the back of his head and shirt). Same 4-frame walk cycle.
+- Row 3: walking to the RIGHT (side view, facing right). Same 4-frame walk cycle with clearly visible leg steps and arm swing; the lanyard ID card swings a little.
+
+He looks tired but determined, slightly leaning forward when walking. No text, no letters, no numbers, no logos. Only a very soft small shadow under each figure. No background objects.

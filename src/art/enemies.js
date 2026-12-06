@@ -1,4 +1,5 @@
 // 몬스터 도트 (32x32, 발바닥 y = 29). 적 데이터의 art 키로 찾고, 없는 키는 기본 몬스터를 쓴다
+import { CONFIG } from '../config.js';
 import { PAL } from './palette.js';
 import { createCanvasTexture, rect, dot, box, disc } from './pixel.js';
 
@@ -361,9 +362,18 @@ const ENEMY_DRAWINGS = {
   facilitator: drawFacilitator,
 };
 
+// 시즌 2 만화풍 그림(public/s2/enemy-<art>.png)이 있으면 그것을 먼저 쓴다
 export function enemyTexture(scene, art) {
+  const s2Key = `s2-enemy-${art}`;
+  if (scene.textures.exists(s2Key)) return s2Key;
   const key = PREFIX + art;
   return scene.textures.exists(key) ? key : DEFAULT_KEY;
+}
+
+// 그림 배율과 발바닥 위치: 시즌 2 그림은 render 배 크기로 만들어 두었다
+export function enemyArtFit(key) {
+  if (key.startsWith('s2-')) return { scale: 1 / CONFIG.screen.render, originY: CONFIG.art.footOrigin };
+  return { scale: 1, originY: ENEMY_ART.footY / ENEMY_ART.size };
 }
 
 export function createEnemyTextures(scene) {

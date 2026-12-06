@@ -1,0 +1,4 @@
+Create a SEAMLESS TILEABLE floor texture for a 2D top-down cartoon office game, viewed straight from above, square image.
+Match the art style of the attached mockup (clean hand-painted cel-shaded cartoon, slightly simplified, not photorealistic).
+Floor: dark navy-grey office carpet tiles at night, a 4x4 grid of square tiles with darker seams, a faint cool blue tint as if lit only by monitors, very slight color variation. Calm and not busy, because characters walk on top of it.
+It must tile seamlessly when repeated: the left edge must match the right edge and the top edge must match the bottom edge. Even lighting, no shadows from objects, no furniture, no text.

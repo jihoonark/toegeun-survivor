@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { HERO } from '../art/hero.js';
 import { addText } from '../systems/Text.js';
+import { s2, RENDER } from '../systems/View.js';
 
 // 장면 이벤트
 //   'player-hit'  { player, damage, mental }   멘탈이 깎였을 때 (타격감·HUD에서 쓴다)
@@ -21,6 +22,17 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.shadow = scene.add.image(x, y, HERO.shadow);
     this.facing = 'down';
     this.play('hero-idle-down');
+
+    // 시즌 2 만화풍: 그림 한 장(visual)을 몸 위에 겹쳐 그리고 통통 튀기·기울기·숨쉬기로 움직인다
+    // 물리 판정은 지금처럼 이 스프라이트(보이지 않게)가 맡는다. 그림에 그림자가 있어 도트 그림자는 숨긴다
+    const art = s2(scene, 'hero-walk-down-3') ?? s2(scene, 'hero');
+    if (art) {
+      this.visual = scene.add.image(x, y, art).setOrigin(0.5, CONFIG.art.footOrigin).setScale(1 / RENDER);
+      this.setVisible(false);
+      this.shadow.setVisible(false);
+      this.moving = false;
+      this.walkTime = 0;
+    }
 
     this.maxMental = maxMental;
     this.mental = maxMental;
@@ -62,6 +74,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
     this.play(`hero-${moving ? 'walk' : 'idle'}-${this.facing}`, true);
+    this.moving = moving;
   }
 
   // 적에게 닿았을 때. 무적 시간 중이면 무시하고 false
@@ -99,13 +112,44 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   flash(ms) {
     this.flashLeft = ms;
     this.setTintFill(0xffffff);
+    this.visual?.setTintFill(0xffffff);
+  }
+
+  // 시즌 2 그림: 걸을 때 통통 튀며 좌우로 살짝 기울고, 서 있으면 숨쉬듯 늘었다 줄었다
+  syncVisual(delta) {
+    const v = this.visual;
+    const A = CONFIG.art;
+    this.walkTime += delta / 1000;
+    const base = 1 / RENDER;
+    let lift = 0;
+    let angle = 0;
+    let sy = 1;
+    if (this.moving) {
+      const phase = this.walkTime * A.walkSteps * Math.PI;
+      lift = Math.abs(Math.sin(phase)) * A.walkBob;
+      angle = Math.sin(phase) * A.walkTilt;
+    } else {
+      sy = 1 + Math.sin(this.walkTime * A.breatheSpeed * Math.PI) * A.breathe;
+    }
+    // 가는 방향의 걷기 그림 (멈춰 있으면 그 방향 그림 한 장)
+    const frame = this.moving ? Math.floor(this.walkTime * A.walkFps) % 4 : 3;
+    const key = s2(this.scene, `hero-walk-${this.facing}-${frame}`);
+    if (key && v.texture.key !== key) v.setTexture(key);
+    v.setPosition(this.x, this.y - lift)
+      .setAngle(angle)
+      .setScale(base * (this.flipX ? -1 : 1), base * sy)
+      .setAlpha(this.alpha)
+      .setDepth(this.y);
   }
 
   // 그림자와 앞뒤 정렬은 물리 이동이 끝난 뒤에 맞춘다
   syncAfterPhysics(delta = 0) {
     if (this.flashLeft > 0) {
       this.flashLeft -= delta;
-      if (this.flashLeft <= 0) this.clearTint();
+      if (this.flashLeft <= 0) {
+        this.clearTint();
+        this.visual?.clearTint();
+      }
     }
     if (this.invulnerableLeft > 0) {
       this.invulnerableLeft = Math.max(0, this.invulnerableLeft - delta);
@@ -121,5 +165,6 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.tag?.setPosition(this.x, this.y - CONFIG.player.tagOffsetY);
     this.shadow.setPosition(this.x, this.y).setDepth(this.y - 1);
     this.setDepth(this.y);
+    if (this.visual) this.syncVisual(delta);
   }
 }

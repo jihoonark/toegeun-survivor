@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { fitCamera } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import { addButton } from '../systems/Button.js';
 import { formatClock } from '../systems/Hud.js';
@@ -20,6 +21,7 @@ export default class ResultScene extends Phaser.Scene {
   }
 
   create({ result, floor, tasks, minutes, rank, benefits }) {
+    fitCamera(this); // 시즌 2: 960x540 화면에 게임 좌표 480x270 을 꽉 채운다
     const { width, height } = CONFIG.screen;
     const { ui, colors } = CONFIG;
     const r = CONFIG.result;

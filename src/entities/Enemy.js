@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { HERO } from '../art/hero.js';
-import { ENEMY_ART, enemyTexture } from '../art/enemies.js';
+import { ENEMY_ART, enemyTexture, enemyArtFit } from '../art/enemies.js';
 import { addText } from '../systems/Text.js';
 
 // 풀에서 다시 꺼낼 때마다 새 번호를 준다. 같은 오브젝트라도 새로 나온 적은 다른 적으로 본다
@@ -16,6 +16,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
   constructor(scene, x, y) {
     super(scene, x, y, HERO.shadow);
     this.visual = scene.add.image(x, y, '__DEFAULT').setOrigin(0.5, ENEMY_ART.footY / ENEMY_ART.size);
+    this.artScale = 1;
     this.visual.setActive(false).setVisible(false);
   }
 
@@ -49,7 +50,17 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     this.body.setSize(def.bodyWidth, def.bodyHeight);
     this.body.checkCollision.none = false;
 
-    this.visual.setTexture(enemyTexture(this.scene, def.art)).clearTint().setScale(1).setActive(true).setVisible(true);
+    // 시즌 2 만화풍 그림이면 크기(artScale)와 발바닥 위치가 다르다 (art/enemies.js enemyArtFit)
+    const key = enemyTexture(this.scene, def.art);
+    const fit = enemyArtFit(key);
+    this.artScale = fit.scale;
+    this.visual.setTexture(key).setOrigin(0.5, fit.originY).setFlipX(false).clearTint().setScale(fit.scale).setActive(true).setVisible(true);
+    // 시즌 2 상사(사람 캐릭터): 가는 방향 걷기 + 액션 자세 (data motion, config art)
+    this.motion = def.motion && this.scene.textures.exists(`s2-enemy-${def.art}-walk-down-0`) ? def.motion : null;
+    this.pose = null;
+    this.poseLeft = 0;
+    this.walkTime = Math.random();
+    this.idleLeft = Phaser.Math.Between(...CONFIG.art.idleEvery);
 
     // 시청자 몬스터는 "○○님의 [이름]", 아니면 label 이 있을 때만 머리 위 글자
     const plate = def.credit ? `${def.credit.nickname}님의 ${def.name}` : def.label;
@@ -67,7 +78,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
 
   chase(target) {
     if (this.knockLeft > 0 || this.flight) return; // 밀려나거나 날아가는 동안은 쫓지 않는다
-    if (this.stunLeft > 0 || this.cast) {
+    if (this.stunLeft > 0 || this.cast || (this.poseLeft > 0 && this.poseStill)) {
       this.body.velocity.set(0, 0); // 스테이플러에 고정된 동안은 제자리
       return;
     }
@@ -101,6 +112,53 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     if (len === 0 || strength <= 0) return;
     this.knockLeft = ms;
     this.body.velocity.set((dx / len) * strength, (dy / len) * strength);
+  }
+
+  // 시즌 2 상사: kind('shoot' | 'fire' | 'cast') 에 맞는 액션 자세를 잠깐
+  // 잔소리(shoot)는 자주 쏘므로 걸으면서, 기술(fire)과 쉬는 액션은 멈춰서 (멈추는 시간이 쌓이면 난이도가 바뀐다)
+  act(kind) {
+    const pose = this.motion?.[kind];
+    if (pose == null) return;
+    this.pose = pose;
+    this.poseLeft = CONFIG.art.poseTime;
+    this.poseStill = kind !== 'shoot';
+  }
+
+  // 시즌 2 상사 그림 고르기: 기술 준비 중이면 cast 자세, 액션 중이면 그 자세, 아니면 가는 방향 걷기
+  // 액션 자세 그림은 오른쪽을 보므로 상대(기술 자리·주인공) 쪽으로 뒤집는다
+  pickMotionFrame(delta) {
+    const A = CONFIG.art;
+    const m = this.motion;
+    this.walkTime += delta / 1000;
+    if (this.poseLeft > 0) this.poseLeft -= delta;
+    if (!this.cast && this.poseLeft <= 0 && m.idle?.length) {
+      this.idleLeft -= delta;
+      if (this.idleLeft <= 0) {
+        this.pose = Phaser.Utils.Array.GetRandom(m.idle);
+        this.poseLeft = A.idlePoseTime;
+        this.poseStill = true;
+        this.idleLeft = Phaser.Math.Between(...A.idleEvery);
+      }
+    }
+    const player = this.scene.player;
+    let key;
+    let flip;
+    if (this.cast && m.cast != null) {
+      key = `s2-enemy-${this.def.art}-act-${m.cast}`;
+      flip = this.cast.x < this.x;
+    } else if (this.poseLeft > 0 && this.pose != null) {
+      key = `s2-enemy-${this.def.art}-act-${this.pose}`;
+      flip = player ? player.x < this.x : false;
+    } else {
+      const { x: vx, y: vy } = this.body.velocity;
+      const moving = Math.abs(vx) + Math.abs(vy) > 1;
+      const dir = Math.abs(vx) > Math.abs(vy) ? 'side' : vy < 0 ? 'up' : 'down';
+      const frame = moving ? Math.floor(this.walkTime * A.bossWalkFps) % 4 : 3;
+      key = `s2-enemy-${this.def.art}-walk-${dir}-${frame}`;
+      flip = dir === 'side' && vx < 0;
+    }
+    if (this.visual.texture.key !== key && this.scene.textures.exists(key)) this.visual.setTexture(key);
+    this.visual.setFlipX(flip);
   }
 
   // 위에서 한 대 맞음. 0이 되면 처치
@@ -166,8 +224,10 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     }
 
     lift += this.lift;
+    if (this.motion) this.pickMotionFrame(delta);
     const s = this.baseScale;
-    this.visual.setPosition(this.x, this.y - lift).setScale(s * (1 + squash), s * (1 - squash)).setDepth(this.y);
+    const a = s * this.artScale;
+    this.visual.setPosition(this.x, this.y - lift).setScale(a * (1 + squash), a * (1 - squash)).setDepth(this.y);
     this.setDepth(this.y - 1);
     if (this.mark?.visible) {
       const c = this.visual.getCenter();

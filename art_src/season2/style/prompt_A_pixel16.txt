@@ -1,0 +1,10 @@
+Make a NEW mockup screenshot of a 2D top-down 3/4-view survivor action game, wide 16:9 landscape composition.
+Use the attached image only as a reference for what is in the scene (it is the current low-detail version of the game). The new image must look like a big visual upgrade: much more detail, depth and lighting.
+
+Scene: a Korean office floor in the evening. Rows of office desks with glowing monitors, keyboards, paper stacks, coffee cups, potted plants, office chairs, a big window wall at the top showing a city skyline at sunset.
+Hero in the center: a tired young office worker, brown hair, white shirt, red tie, navy trousers, blue employee ID card hanging from a lanyard around the neck, dark circles under the eyes.
+Enemies: cute angry white email-envelope monsters with small red notification badges, and paper document monsters, coming toward the hero from the edges.
+The hero is swinging the ID-card lanyard in a big glowing circular slash around himself, with a bright arc trail and a few monsters being knocked back with paper particles.
+Leave the top-left and top-right corners fairly calm for game UI, but do NOT draw any UI, text, letters, numbers or logos anywhere. No real brands.
+
+Art style: rich detailed 16-bit pixel art, crisp hard pixels with no blur, 32-pixel tile grid, dark purple-black outlines (#1a1420), three-step shading, warm lamp light, like a polished modern indie pixel game.

@@ -35,6 +35,8 @@ export const ELITES = [
     bodyHeight: 10,
     hitRadius: 16,
     hop: null,
+    // 시즌 2 걷기·액션 그림: 0 상자 떠밀기, 1 안경 고쳐 쓰기, 2 상자 던지기 (몬스터 motion 과 같은 뜻, data/enemies.js 참고)
+    motion: { cast: 0, fire: 2, idle: [1] },
     skill: {
       type: 'toss',
       first: 2500,
@@ -78,6 +80,8 @@ export const ELITES = [
     bodyHeight: 10,
     hitRadius: 16,
     hop: null,
+    // 시즌 2 걷기·액션 그림: 0 지시봉으로 가리키기(지목할 때 그쪽을 본다), 1 손뼉, 2 헤드셋 잡고 말하기
+    motion: { cast: 0, fire: 0, idle: [1, 2] },
     skill: {
       type: 'spotlight',
       first: 2000,

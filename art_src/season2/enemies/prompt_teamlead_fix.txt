@@ -1,0 +1,7 @@
+Redraw ONLY the team leader character from the attached boss model sheet (the first two figures on the left: the middle-aged man in a grey suit with a green necktie). Keep his face, hair (short neat black hair with grey strands), body proportions, grey suit, green necktie, belt and shoes exactly the same as in the attached sheet, and the same art style as the attached hero model sheet.
+
+Draw him twice side by side on a plain pure white background (#ffffff), wide 16:9 layout: a full-body front view and a full-body three-quarter view, same scale.
+
+Change only the document bundle he holds out in his right hand: it is a thick messy stack of white documents with grey text lines, held together by a big black binder clip on top, with two or three bright yellow and orange sticky-note tabs sticking out of the side. There must be NO red circle, NO round dot, and nothing that looks like a flag on the papers.
+
+No text, no letters, no numbers, no logos anywhere. Only a very soft small shadow under each figure. No background objects.

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
-import { enemyTexture } from '../art/enemies.js';
+import { enemyTexture, enemyArtFit } from '../art/enemies.js';
 import { addText } from './Text.js';
 
 // 날려버리기 연출 (GAME_SPEC.md 12장 "회사에서는 못 하는 걸 여기선 한다")
@@ -112,7 +112,8 @@ export default class Takedowns {
     const aim = enemy.getAimPoint ? enemy.getAimPoint() : enemy;
     const fx = FX[d.fx];
     if (!fx) throw new Error(`알 수 없는 처치 연출: ${d.fx}`);
-    const ghost = this.ghost(enemyTexture(this.scene, def.art), aim.x, aim.y, def.scale ?? 1);
+    const key = enemyTexture(this.scene, def.art);
+    const ghost = this.ghost(key, aim.x, aim.y, (def.scale ?? 1) * enemyArtFit(key).scale);
     if (ghost) {
       fx(this.scene, ghost, t, this);
       this.release(ghost);

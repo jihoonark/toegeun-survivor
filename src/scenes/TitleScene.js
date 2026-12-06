@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { fitCamera } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import { requestFullscreen } from '../systems/Fullscreen.js';
 import { music } from '../systems/Music.js';
@@ -22,6 +23,7 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    fitCamera(this); // 시즌 2: 960x540 화면에 게임 좌표 480x270 을 꽉 채운다
     // 브라우저는 첫 클릭·터치 전까지 소리를 막아 두므로, 누르는 순간부터 들린다
     music.use(this).play('title');
     this.sfx = new Sfx(this);

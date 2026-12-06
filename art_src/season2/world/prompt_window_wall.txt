@@ -1,0 +1,4 @@
+Create a long horizontal WALL STRIP for the top edge of a 2D top-down three-quarter-view cartoon office game map, very wide panoramic 16:9 image.
+Match the art style of the attached mockup exactly (clean hand-painted cel-shaded cartoon, bold outlines). Same camera angle as the mockup: we look down at about 45 degrees at the inner wall of the office.
+The wall: a row of tall floor-to-ceiling office windows with dark grey frames, through which we see a generic modern city skyline at sunset (orange and purple sky, glowing windows in buildings, a river with a bridge). Use only generic buildings, no famous real landmarks, no towers that look like a real landmark. A thin light-grey wall base along the bottom edge where it meets the floor.
+The strip must be able to repeat horizontally: the left edge must match the right edge. No people, no furniture, no text, no logos.

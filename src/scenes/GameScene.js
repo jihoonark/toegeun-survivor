@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { addText } from '../systems/Text.js';
 import Controls from '../systems/Controls.js';
 import { touchDevice } from '../systems/Fullscreen.js';
+import { setupGameCameras, s2, RENDER } from '../systems/View.js';
 import Combat from '../systems/Combat.js';
 import Spawner from '../systems/Spawner.js';
 import Juice from '../systems/Juice.js';
@@ -46,6 +47,8 @@ export default class GameScene extends Phaser.Scene {
   // data.floor: 층 번호 (엘리베이터에서 고른 층). 없으면 첫 층
   create(data) {
     this.floor = getFloor(data?.floor ?? FLOORS[0].id);
+    // 시즌 2: 본 카메라 render 배 확대 + 화면에 붙은 것(HUD)은 UI 카메라 (systems/View.js)
+    setupGameCameras(this);
     this.buildOffice();
 
     const [startX, startY] = this.floor.map.start;
@@ -261,7 +264,14 @@ export default class GameScene extends Phaser.Scene {
     const { width: worldWidth, height: worldHeight, furniture, desk } = this.floor.map;
     const { theme } = this.floor;
 
-    this.add.tileSprite(0, 0, worldWidth, worldHeight, floorTexture(this, this.floor.id, theme.floor)).setOrigin(0).setDepth(CONFIG.depth.floor);
+    // 바닥: 시즌 2 그림이 있으면 그것 (그림은 render 배 크기라 무늬를 1/render 로 줄여 깐다)
+    const floorArt = s2(this, `floor-${this.floor.id}`);
+    const floorTile = this.add.tileSprite(0, 0, worldWidth, worldHeight, floorArt ?? floorTexture(this, this.floor.id, theme.floor)).setOrigin(0).setDepth(CONFIG.depth.floor);
+    if (floorArt) floorTile.setTileScale(1 / RENDER);
+    // 창가 벽: 맵 위쪽 바깥에 (그 층 그림이 있을 때만). 카메라가 벽까지 보이게 위로 넓힌다
+    const wallArt = theme.wall && s2(this, `wall-${theme.wall}`);
+    const wallH = wallArt ? CONFIG.art.wallHeight : 0;
+    if (wallArt) this.add.tileSprite(0, -wallH, worldWidth, wallH, wallArt).setOrigin(0).setTileScale(1 / RENDER).setDepth(CONFIG.depth.floor);
     // 층 조명: 화면 전체에 얇게 덮는 색 (HUD 아래)
     if (theme.light) {
       const { width, height } = CONFIG.screen;
@@ -269,10 +279,14 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // 탑다운 3/4 시점: 발밑 y가 클수록 앞에 그려지도록 깊이를 y로 둔다
+    // 시즌 2 그림이 있으면 그것 (책상은 보통·어질러진 두 종류를 번갈아)
     for (const { type, positions } of furniture) {
       const key = OFFICE_TEXTURES[type];
       if (!key) throw new Error(`알 수 없는 가구 종류: ${type}`);
-      for (const [x, y] of positions) this.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y);
+      positions.forEach(([x, y], i) => {
+        const art = type === 'desk' ? s2(this, i % 3 === 2 ? 'desk-messy' : 'desk') : s2(this, type);
+        this.add.image(x, y, art ?? key).setOrigin(0.5, 1).setDepth(y).setScale(art ? 1 / RENDER : 1);
+      });
     }
     // 주인공은 가구 발밑을 지나갈 수 없다 (구석에 몰리면 위험해진다)
     this.furniture = this.physics.add.staticGroup();
@@ -293,7 +307,7 @@ export default class GameScene extends Phaser.Scene {
     this.furniture.add(this.add.zone(desk[0], desk[1] - myBlock.height / 2, myBlock.width, myBlock.height));
 
     this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
-    this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
+    this.cameras.main.setBounds(0, -wallH, worldWidth, worldHeight + wallH);
   }
 
   // 들고 시작한 전체 회신 폭탄: 오른쪽 아래 버튼(터치) 또는 B 키로 터뜨린다

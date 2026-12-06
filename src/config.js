@@ -3,9 +3,35 @@
 
 export const CONFIG = {
   screen: {
+    // 게임 좌표 (모든 위치·속도·UI 배치는 이 크기 기준)
     width: 480,
     height: 270,
+    // 시즌 2 만화풍: 실제 화면은 이 배수(960x540)로 그린다. 좌표는 그대로 두고 카메라를 render 배 확대 (systems/View.js)
+    render: 2,
     backgroundColor: '#1a1420',
+  },
+
+  // 시즌 2 만화풍 그림 (public/s2, art_src/season2/export_game.py 가 만든다). 그림은 "게임 1칸 = render 픽셀"
+  art: {
+    // 발바닥 높이 (그림 아래 끝의 그림자 아래로 조금)
+    footOrigin: 0.95,
+    // 주인공 걷기: 방향별 걷기 그림 4장을 초당 walkFps 장 넘긴다 (멈추면 그 방향 그림의 3번째 장)
+    // 그림이 다리를 움직이므로 통통 튀기(px)는 살짝만, 기울기(도)는 없음 (사람 12-06: "가는 방향으로 걸어가는 모습")
+    walkFps: 8,
+    walkBob: 1,
+    walkSteps: 4,
+    walkTilt: 0,
+    // 가만히 서 있을 때 숨쉬기 (세로로 늘었다 줄었다)
+    breathe: 0.025,
+    breatheSpeed: 2.2,
+    // 창가 벽 높이(px). 맵 위쪽 바깥에 그린다
+    wallHeight: 64,
+    // 상사(사람 캐릭터) 걷기·액션 (몬스터 데이터 motion). 걷기 그림 넘기는 빠르기, 액션 자세 유지 시간(ms, 그동안 멈춤)
+    // 가끔 하는 쉬는 액션(손뼉·안경·발 구르기)은 idleEvery 사이 아무 때나 (사람 12-06: 눈에 잘 보이는 큰 액션)
+    bossWalkFps: 7,
+    poseTime: 650,
+    idlePoseTime: 900,
+    idleEvery: [6000, 10000],
   },
 
   // 층마다 다른 맵·몬스터 구성·특별 규칙·엘리트는 src/data/floors.js. 여기는 모든 층에 공통인 값

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { fitCamera } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import Sfx from '../systems/Sfx.js';
 import { music } from '../systems/Music.js';
@@ -18,6 +19,7 @@ export default class LevelUpScene extends Phaser.Scene {
   }
 
   create({ promoted, fromRank, toRank, choices, onPick }) {
+    fitCamera(this); // 시즌 2: 960x540 화면에 게임 좌표 480x270 을 꽉 채운다
     const { width, height } = CONFIG.screen;
     const L = CONFIG.levelUp;
     const { colors, ui } = CONFIG;

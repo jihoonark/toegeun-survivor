@@ -1,3 +1,5 @@
+import Phaser from 'phaser';
+
 // 코드로 도트 이미지를 그리는 기본 도구.
 // 모든 그리기는 정수 좌표의 픽셀 단위로 해서 안티앨리어싱 색이 섞이지 않게 한다
 
@@ -8,6 +10,8 @@ export function createCanvasTexture(scene, key, width, height, draw) {
   ctx.imageSmoothingEnabled = false;
   draw(ctx);
   tex.refresh();
+  // 화면을 부드럽게 그리도록 바꿔도(시즌 2 만화풍) 코드로 그린 도트는 또렷하게
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   return tex;
 }
 

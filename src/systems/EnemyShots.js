@@ -30,6 +30,8 @@ export default class EnemyShots {
       if (d > a.range) continue;
       e.attackLeft = e.raging ? a.rageInterval : a.interval;
       this.volley(e, player);
+      // 시즌 2 상사 그림: 잔소리할 때 소리치는 자세 (data motion.shoot)
+      e.act?.('shoot');
     }
     this.moveShots(delta, player);
     if (projectiles) this.parry(projectiles);

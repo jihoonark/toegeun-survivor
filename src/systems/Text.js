@@ -21,6 +21,8 @@ export function addText(scene, x, y, content, { size = ui.bodyFontSize, color = 
       strokeThickness: stroke ?? strokeFor(size),
       align,
       ...(wrap && { wordWrap: { width: wrap, useAdvancedWrap: true } }),
+      // 화면을 render 배로 확대해 그리므로 글자도 그만큼 촘촘하게 만들어 흐려지지 않게
+      resolution: CONFIG.screen.render,
     })
     .setOrigin(origin);
 }

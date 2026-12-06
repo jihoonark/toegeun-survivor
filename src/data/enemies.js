@@ -164,6 +164,9 @@ export const ENEMIES = [
     hitRadius: 18,
     hop: null,
     defeatLine: '팀장님, 내일 뵙겠습니다!',
+    // 시즌 2 걷기·액션 그림 (art/season2.js BOSS_ARTS). 숫자는 액션 자세 번호: 0 소리치기, 1 서류 던지기, 2 발 구르기
+    //   shoot 잔소리 쏠 때, fire 기술 나갈 때, cast 기술 준비 중, idle 가끔 쉬는 액션
+    motion: { shoot: 0, fire: 1, idle: [2] },
     credit: null,
   },
   {
@@ -205,6 +208,8 @@ export const ENEMIES = [
     hitRadius: 20,
     hop: null,
     defeatLine: '…수고했어. 내일 보자',
+    // 서류 더미 단계에서 던지기 준비(cast)는 소리치기, 던질 때(fire)는 던지기
+    motion: { shoot: 0, cast: 0, fire: 1, idle: [2] },
     credit: null,
   },
   {

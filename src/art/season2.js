@@ -1,0 +1,24 @@
+// 시즌 2 만화풍 그림 목록 (public/s2/*.png, art_src/season2/export_game.py 가 만든다)
+// 불러온 그림은 's2-<이름>' 으로 쓴다 (systems/View.js 의 s2()). 파일이 없으면 그 자리는 코드로 그린 도트를 그대로 쓴다
+// 걷기·액션 그림이 있는 사람 캐릭터 (몬스터 데이터의 art)
+export const BOSS_ARTS = ['team-lead', 'neighbor-manager', 'facilitator'];
+
+export const S2_IMAGES = [
+  'hero',
+  'enemy-email', 'enemy-pptx', 'enemy-deadline', 'enemy-meeting', 'enemy-postit', 'enemy-client-call',
+  'enemy-team-lead', 'enemy-neighbor-manager', 'enemy-facilitator',
+  'desk', 'desk-messy', 'my-desk', 'plant', 'copier', 'water', 'cabinet', 'shelf', 'meeting-table', 'whiteboard', 'exit-door',
+  'floor-15', 'floor-14', 'floor-13',
+  'wall-sunset',
+  // 주인공 걷기 (앞·뒤·옆 각 4장, 옆은 오른쪽을 본다. art_src/season2/hero/cut_walk.py)
+  ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `hero-walk-${dir}-${i}`)),
+  // 상사 걷기·액션 자세 (art_src/season2/enemies/cut_boss_motion.py). 액션은 오른쪽을 본다
+  ...BOSS_ARTS.flatMap((art) => [
+    ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `enemy-${art}-walk-${dir}-${i}`)),
+    ...[0, 1, 2].map((i) => `enemy-${art}-act-${i}`),
+  ]),
+];
+
+export function preloadSeason2(scene) {
+  for (const name of S2_IMAGES) scene.load.image(`s2-${name}`, `s2/${name}.png`);
+}

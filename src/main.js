@@ -10,7 +10,10 @@ import LevelUpScene from './scenes/LevelUpScene.js';
 import Fullscreen from './systems/Fullscreen.js';
 import SoundToggle from './systems/SoundToggle.js';
 
-const { width, height, backgroundColor } = CONFIG.screen;
+// 실제 화면 크기 = 게임 좌표 × render (시즌 2 만화풍, systems/View.js)
+const { backgroundColor, render } = CONFIG.screen;
+const width = CONFIG.screen.width * render;
+const height = CONFIG.screen.height * render;
 
 const parent = document.getElementById('game');
 const rotateHint = document.getElementById('rotate-hint');
@@ -24,14 +27,11 @@ function visibleArea() {
     : { w: window.innerWidth, h: window.innerHeight, top: 0, left: 0 };
 }
 
-// 확대값. 휴대폰은 화면 표시 단위(CSS px) 하나에 실제 픽셀이 2~3개라서
-// 실제 픽셀 기준으로 정수배를 정하고, CSS 크기로는 그걸 devicePixelRatio 로 나눈다
-// 그래야 화면을 꽉 채우면서도 도트 한 칸이 실제 픽셀 정수 개로 선명하게 그려진다
-// device 가 0이면 기본 해상도가 들어가지 않는 것
+// 확대값. 시즌 2 만화풍은 부드럽게 그리므로 정수배가 아니어도 된다: 보이는 영역을 꽉 채우는 비율
+// device 는 게임 좌표 1칸이 화면 표시 단위(CSS px) 몇 개인지. 1보다 작으면(창이 480x270보다 작으면) 글자를 읽기 어렵다
 function fitZoom({ w, h }) {
-  const dpr = window.devicePixelRatio || 1;
-  const device = Math.floor(Math.min((w * dpr) / width, (h * dpr) / height));
-  return { device, css: device / dpr };
+  const css = Math.min(w / width, h / height);
+  return { device: css * render, css };
 }
 
 const area = visibleArea();
@@ -41,11 +41,14 @@ const game = new Phaser.Game({
   width,
   height,
   backgroundColor,
-  pixelArt: true,
+  // 시즌 2 만화풍: 부드럽게 그린다 (코드로 그린 도트는 그림마다 또렷하게, art/pixel.js)
+  pixelArt: false,
+  antialias: true,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.NONE,
     autoCenter: Phaser.Scale.CENTER_BOTH,
-    zoom: Math.max(1, fitZoom(area).css),
+    zoom: fitZoom(area).css,
   },
   input: {
     activePointers: CONFIG.input.activePointers,

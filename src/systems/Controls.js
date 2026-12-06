@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { touchDevice } from './Fullscreen.js';
+import { toView } from './View.js';
 
 // 키보드(방향키·WASD)와 가상 조이스틱을 합쳐 이동 방향 하나로 돌려준다
 // 돌려주는 값: { x, y } 길이 0~1 (조이스틱은 민 만큼 느리게도 걷는다)
@@ -67,10 +68,11 @@ class VirtualJoystick {
       this.resetPicture();
     }
 
-    scene.input.on('pointerdown', this.onDown, this);
-    scene.input.on('pointermove', this.onMove, this);
-    scene.input.on('pointerup', this.onUp, this);
-    scene.input.on('pointerupoutside', this.onUp, this);
+    // 손가락 좌표는 실제 화면(960x540) 기준이라 게임 좌표로 바꿔 받는다 (systems/View.js)
+    scene.input.on('pointerdown', (p) => this.onDown(toView(p)));
+    scene.input.on('pointermove', (p) => this.onMove(toView(p)));
+    scene.input.on('pointerup', (p) => this.onUp(p));
+    scene.input.on('pointerupoutside', (p) => this.onUp(p));
     // 주소창·회전으로 화면이 다시 배치되면 좌표가 어긋날 수 있다
     // 끌던 손가락은 놓지 않고, 다음 움직임에서 지금 방향을 그대로 둔 채 시작점만 다시 잡는다
     const onResize = () => (this.reanchor = true);

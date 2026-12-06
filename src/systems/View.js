@@ -1,0 +1,42 @@
+import Phaser from 'phaser';
+import { CONFIG } from '../config.js';
+
+// 시즌 2 만화풍 화면 (config screen.render)
+// (가운데 기준 확대면 화면에 붙은 것이 2x-480 자리로 밀린다. 그래서 고정 화면·UI 카메라는 왼쪽 위 기준)
+// 게임 좌표는 480x270 그대로 두고, 실제 화면은 render 배(960x540)로 그린다. 카메라를 render 배 확대한다
+// - fitCamera: 고정 화면 장면(엘리베이터·결과·가게·엔딩·승진)의 카메라. 좌표 (0,0)~(480,270)이 화면 전체
+// - setupGameCameras: 게임 장면. 본 카메라는 주인공을 따라다니고, 화면에 붙은 것(scrollFactor 0, HUD)은 UI 카메라가 그린다
+//   (확대한 본 카메라로 화면에 붙은 것을 그리면 가운데 기준으로 커져서 자리가 어긋난다)
+// - 손가락·마우스 좌표(pointer.x)는 실제 화면 기준이라 toView 로 게임 좌표로 바꿔 쓴다
+export const RENDER = CONFIG.screen.render;
+
+// 왼쪽 위를 기준으로 render 배: 좌표 (x, y) → 화면 (x·render, y·render). 화면에 붙은 것(scrollFactor 0)도 같은 자리
+export function fitCamera(scene, cam = scene.cameras.main) {
+  cam.setOrigin(0, 0).setZoom(RENDER).setScroll(0, 0);
+  return cam;
+}
+
+export function setupGameCameras(scene) {
+  const { width, height } = CONFIG.screen;
+  const main = scene.cameras.main.setZoom(RENDER);
+  const ui = scene.cameras.add(0, 0, width * RENDER, height * RENDER).setName('ui');
+  fitCamera(scene, ui);
+  // 그리기 직전마다 나눈다: 화면에 붙은 것은 UI 카메라만, 나머지는 본 카메라만
+  const split = () => {
+    for (const obj of scene.children.list) obj.cameraFilter = obj.scrollFactorX === 0 ? main.id : ui.id;
+  };
+  scene.events.on(Phaser.Scenes.Events.PRE_RENDER, split);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.PRE_RENDER, split));
+  return { main, ui };
+}
+
+// 손가락·마우스 위치를 게임 좌표로 (UI 기준)
+export function toView(pointer) {
+  return { id: pointer.id, x: pointer.x / RENDER, y: pointer.y / RENDER };
+}
+
+// 시즌 2 그림이 있으면 그 이름, 없으면 null
+export function s2(scene, name) {
+  const key = `s2-${name}`;
+  return scene.textures.exists(key) ? key : null;
+}
