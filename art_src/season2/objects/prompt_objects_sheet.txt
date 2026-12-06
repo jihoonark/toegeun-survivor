@@ -1,0 +1,29 @@
+Create an OBJECT SHEET (weapons, projectiles, items and pickups) for a 2D top-down cartoon office action game.
+Match the art style of the attached images exactly (clean hand-painted cel-shaded cartoon, bold smooth dark outlines, vibrant colors, polished mobile game look).
+
+BACKGROUND: a perfectly flat, plain chroma-key green background (#00FF00) everywhere. No gradients, no shadows on the background, no green on the objects themselves.
+
+Layout: a clean grid of 3 rows and 6 columns (18 objects), each object centered in its own cell, all about the same size (fill about 70% of the cell), evenly spaced, no overlapping, no ground shadows. Each object is drawn slightly from above (three-quarter view) unless noted. In this exact order, left to right, top row first:
+Row 1:
+1. A takeaway iced americano coffee cup with a white lid and a brown cardboard sleeve.
+2. A blue corporate credit card with a small gold chip and a few lines (no text).
+3. A single silver stapler staple (a small U-shaped metal staple), drawn big and bold, side view, pointing right.
+4. A white envelope labeled as a resignation letter: a white envelope with one thick red stripe across it (no letters).
+5. A small brown glass bottle of energy drink with a yellow label showing a lightning bolt.
+6. A white vitamin pill bottle with an orange cap and one orange capsule in front of it.
+Row 2:
+7. An approval document: a white sheet of paper with grey text lines and a round red approval stamp mark (no letters).
+8. A "reply-all bomb": a red envelope with a yellow band across it, a short black fuse on top with a bright spark.
+9. A beige paper pay envelope with a green band.
+10. A plump yellow money bag tied with a string, with a green coin symbol on it (no currency letters).
+11. A red gift box with a yellow ribbon and bow.
+12. A blue membership points card with a white stripe and a small gold star.
+Row 3:
+13. An orange meal coupon ticket with notched sides.
+14. A floor stairwell opening seen from above: a square hole in the floor with grey stairs going down into darkness and a glowing green arrow pointing down.
+15. A small grey padlock icon.
+16. A round red alert badge with a white exclamation mark shape (the exclamation drawn as a simple shape, not a letter).
+17. A blue paper file folder with two white sheets sticking out of the top.
+18. A brown coffee splash droplet (a single liquid drop shape).
+
+No text, no letters, no numbers, no logos, no real brands anywhere.

@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { HERO } from '../art/hero.js';
 import { NPC_ART, npcTexture } from '../art/npcs.js';
 import { addText } from '../systems/Text.js';
+import { s2, artOr, artScale, RENDER } from '../systems/View.js';
 
 // 사무실 NPC: 내 자리 보상 등으로 나타나 주인공 뒤를 따라다닌다 (몬스터와 부딪히지 않는다)
 //   guard  interval 마다 active 동안 주인공 둘레에 "막는 중" 원을 펴서 몬스터를 밀어낸다
@@ -26,16 +27,24 @@ export default class Npc {
     this.flashLeft = 0;
 
     this.shadow = scene.add.image(x, y, HERO.shadow);
-    this.sprite = scene.add.image(x, y, npcTexture(def.art)).setOrigin(0.5, NPC_ART.footY / NPC_ART.size);
+    // 시즌 2: 방향별 걷기 그림이 있으면 그것 (npc-<art>-walk-<방향>-<0..3>), 그림에 그림자가 있어 도트 그림자는 숨긴다
+    this.walkArt = s2(scene, `npc-${def.art}-walk-down-3`) ? `npc-${def.art}` : null;
+    this.baseScale = this.walkArt ? 1 / RENDER : 1;
+    this.facing = 'down';
+    this.sprite = scene.add.image(x, y, this.walkArt ? `s2-${this.walkArt}-walk-down-3` : npcTexture(def.art))
+      .setOrigin(0.5, this.walkArt ? CONFIG.art.footOrigin : NPC_ART.footY / NPC_ART.size);
     this.ring = scene.add.graphics();
     this.wave = scene.add.graphics().setVisible(false);
-    this.folder = scene.add.image(x, y, NPC_ART.folder).setVisible(false);
+    const folderKey = artOr(scene, 'npc-folder', NPC_ART.folder);
+    this.folderScale = artScale(folderKey);
+    this.folder = scene.add.image(x, y, folderKey).setVisible(false);
+    if (this.walkArt) this.shadow.setVisible(false);
     this.pips = scene.add.graphics().setDepth(CONFIG.depth.flying);
     this.pos = new Phaser.Math.Vector2(x, y);
     // 나타날 때 통 튀어나온다
     const a = CONFIG.npc.anim;
-    this.sprite.setScale(a.appearScale);
-    scene.tweens.add({ targets: this.sprite, scale: 1, duration: a.appearTime, ease: 'Back.Out' });
+    this.sprite.setScale(a.appearScale * this.baseScale);
+    scene.tweens.add({ targets: this.sprite, scale: this.baseScale, duration: a.appearTime, ease: 'Back.Out' });
   }
 
   update(delta, player, spawner) {
@@ -78,8 +87,8 @@ export default class Npc {
     const n = CONFIG.npc;
     this.say(this.nextLine());
     const a = n.anim;
-    this.folder.setVisible(true).setScale(a.folderFrom).setAlpha(1);
-    scene.tweens.add({ targets: this.folder, scale: a.folderTo, duration: a.folderTime, ease: 'Back.Out' });
+    this.folder.setVisible(true).setScale(a.folderFrom * this.folderScale).setAlpha(1);
+    scene.tweens.add({ targets: this.folder, scale: a.folderTo * this.folderScale, duration: a.folderTime, ease: 'Back.Out' });
 
     this.wave
       .clear()
@@ -156,6 +165,14 @@ export default class Npc {
     if (moving) {
       this.pos.add(toTarget.scale(Math.min(1, step / len)));
       this.sprite.setFlipX(toTarget.x < 0);
+      if (this.walkArt) this.facing = Math.abs(toTarget.x) > Math.abs(toTarget.y) ? 'side' : toTarget.y < 0 ? 'up' : 'down';
+    }
+    if (this.walkArt) {
+      // 가는 방향 걷기 그림 (옆 그림은 오른쪽을 봐서 왼쪽이면 뒤집기, 앞·뒤는 뒤집지 않음)
+      const frame = moving ? Math.floor((this.walkTime + delta) / 1000 * CONFIG.art.walkFps) % 4 : 3;
+      const key = `s2-${this.walkArt}-walk-${this.facing}-${frame}`;
+      if (this.sprite.texture.key !== key) this.sprite.setTexture(key);
+      if (this.facing !== 'side') this.sprite.setFlipX(false);
     }
     this.walkTime = moving ? this.walkTime + delta : 0;
     const a = CONFIG.npc.anim;

@@ -1,0 +1,10 @@
+Create a WALK CYCLE SPRITE SHEET of a friendly senior coworker (fictional, not a real person) for a 2D top-down cartoon office game: a young woman with a brown bob haircut, round glasses, a warm smile, a green cardigan over a white blouse, dark trousers, flat shoes, carrying a grey laptop under one arm.
+
+Match the art style and chibi proportions of the attached hero model sheet and hero walk sheet EXACTLY (clean hand-painted cel-shaded cartoon, bold smooth outlines, head about 1/3 of total height). Copy the layout of the attached hero walk sheet exactly:
+a clean grid of 3 rows and 4 columns (12 full-body figures), evenly spaced, no overlapping, every figure the same height, the feet of each row on the same baseline.
+- Row 1: walking TOWARD the viewer (front view). 4 frames: left foot forward, passing, right foot forward, passing.
+- Row 2: walking AWAY from the viewer (back view). Same 4 frames.
+- Row 3: walking to the RIGHT (side view, facing right). Same 4 frames.
+
+BACKGROUND: a perfectly flat, plain chroma-key green background (#00FF00) everywhere, no shadows on the background except a very soft small grey shadow under each figure. No green on the character.
+No text, no letters, no numbers, no logos.

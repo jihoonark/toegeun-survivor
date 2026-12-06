@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from '../systems/View.js';
 import { fitCamera } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import Sfx from '../systems/Sfx.js';
@@ -74,7 +75,7 @@ export default class LevelUpScene extends Phaser.Scene {
       stroke: 0,
     });
     const iconScale = weapon ? CONFIG.levelUp.iconScale : CONFIG.levelUp.itemIconScale;
-    const icon = this.add.image(x, top + rows.icon, iconKey).setScale(iconScale);
+    const icon = this.add.image(x, top + rows.icon, iconKey).setScale(iconScale * artScale(iconKey));
     const title = addText(this, x, top + rows.name, name, { size: ui.smallFontSize, wrap: cw - 12 });
     const desc = addText(this, x, top + rows.desc, choice.desc, { size: ui.smallFontSize, color: colors.textDim, stroke: 0, wrap: cw - 14 });
     const parts = [box, badge, icon, title, desc];

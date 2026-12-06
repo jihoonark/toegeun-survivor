@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { projectileTexture } from '../art/projectiles.js';
+import { artScale } from '../systems/View.js';
 
 // 무기 데이터 하나로 움직이는 투사체. Combat의 풀에서 꺼내 쓰고 돌려놓는다
 export default class Projectile extends Phaser.Physics.Arcade.Sprite {
@@ -19,11 +20,12 @@ export default class Projectile extends Phaser.Physics.Arcade.Sprite {
     this.returnLeft = weapon.returnAfter;
     this.hitTargets.clear();
 
-    this.setTexture(projectileTexture(this.scene, weapon.projectile));
+    const key = projectileTexture(this.scene, weapon.projectile);
+    this.setTexture(key).setScale(artScale(key));
     this.enableBody(true, x, y, true, true);
     this.body.setSize(this.width, this.height);
-    // 명중 판정 반지름 (회전해도 같도록 원으로 본다)
-    this.radius = Math.min(this.width, this.height) / 2;
+    // 명중 판정 반지름 (회전해도 같도록 원으로 본다). 시즌 2 그림은 줄여 그리므로 보이는 크기 기준
+    this.radius = Math.min(this.displayWidth, this.displayHeight) / 2;
     this.setDepth(CONFIG.depth.flying);
     this.setRotation(weapon.orient ? angle : 0);
     this.scene.physics.velocityFromRotation(angle, weapon.speed, this.body.velocity);

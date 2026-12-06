@@ -40,3 +40,13 @@ export function s2(scene, name) {
   const key = `s2-${name}`;
   return scene.textures.exists(key) ? key : null;
 }
+
+// 시즌 2 그림이 있으면 그것, 없으면 fallback (코드로 그린 도트)
+export function artOr(scene, name, fallback) {
+  return s2(scene, name) ?? fallback;
+}
+
+// 그림 배율: 시즌 2 그림은 render 배 크기로 만들어 두어서 1/render 로 줄여 쓴다
+export function artScale(key) {
+  return typeof key === 'string' && key.startsWith('s2-') ? 1 / RENDER : 1;
+}

@@ -10,7 +10,7 @@ import PcScreen from './PcScreen.js';
 import Sfx from './Sfx.js';
 import { addText } from './Text.js';
 import { drawEdgeArrow } from './EdgeArrow.js';
-import { s2, RENDER } from './View.js';
+import { s2, RENDER, artOr, artScale } from './View.js';
 
 // 내 자리 (GAME_SPEC.md 12장): 사무실 가운데 내 책상. 언제든 들르는 거점
 // - 열려 있으면 책상 위에 "퀴즈!"와 알림 배지. 닫혀 있으면 다시 열리기까지 남은 분
@@ -43,7 +43,8 @@ export default class Desk {
     // 밝은 바닥(14층)에서도 읽히게 외곽선을 두른다
     this.label = addText(scene, this.x, this.y - d.labelOffsetY, '내 자리', { size: CONFIG.ui.smallFontSize, color: CONFIG.colors.textDim, stroke: CONFIG.ui.bodyStroke })
       .setDepth(CONFIG.depth.flying);
-    this.alert = scene.add.image(this.x + d.alertOffset.x, this.y + d.alertOffset.y, OFFICE_TEXTURES.alert).setDepth(CONFIG.depth.flying).setVisible(false);
+    const alertKey = artOr(scene, 'icon-alert', OFFICE_TEXTURES.alert);
+    this.alert = scene.add.image(this.x + d.alertOffset.x, this.y + d.alertOffset.y, alertKey).setDepth(CONFIG.depth.flying).setVisible(false).setScale(artScale(alertKey));
     scene.tweens.add({ targets: this.alert, y: this.alert.y - 3, duration: 300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     this.progress = scene.add.graphics().setDepth(CONFIG.depth.flying);

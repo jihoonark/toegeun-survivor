@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { BENEFIT_ART } from '../art/effects.js';
 import { BENEFITS, WALLETS, formatAmount } from '../data/benefits.js';
 
@@ -45,11 +46,12 @@ export default class Benefits {
     let item = this.pool.find((p) => !p.active);
     if (!item) {
       if (this.pool.length >= b.poolSize) return;
-      item = this.scene.add.image(0, 0, BENEFIT_ART[def.art]).setOrigin(0.5, 1);
+      item = this.scene.add.image(0, 0, artOr(this.scene, `benefit-${def.art}`, BENEFIT_ART[def.art])).setOrigin(0.5, 1);
       this.pool.push(item);
     }
     item
-      .setTexture(BENEFIT_ART[def.art])
+      .setTexture(artOr(this.scene, `benefit-${def.art}`, BENEFIT_ART[def.art]))
+      .setScale(artScale(artOr(this.scene, `benefit-${def.art}`, BENEFIT_ART[def.art])))
       .setPosition(x + Phaser.Math.Between(-scatter, scatter), y + Phaser.Math.Between(-scatter, scatter))
       .setActive(true)
       .setVisible(true)

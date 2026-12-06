@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { OFFICE_TEXTURES } from '../art/office.js';
 import { addText } from './Text.js';
 
@@ -20,8 +21,10 @@ export default class Rooms {
     const R = CONFIG.rooms;
     const { x, y, w, h, door } = room;
     this.scene.add.rectangle(x, y, w, h, R.floorColor).setOrigin(0).setDepth(CONFIG.depth.floor + 1);
-    this.scene.add.image(x + w / 2, y + h / 2 + R.tableOffsetY, OFFICE_TEXTURES.meetingTable).setOrigin(0.5, 1).setDepth(y + h / 2 + R.tableOffsetY);
-    this.scene.add.image(x + w / 2, y + R.boardOffsetY, OFFICE_TEXTURES.whiteboard).setOrigin(0.5, 1).setDepth(y + R.boardOffsetY);
+    const table = artOr(this.scene, 'meeting-table', OFFICE_TEXTURES.meetingTable);
+    const board = artOr(this.scene, 'whiteboard', OFFICE_TEXTURES.whiteboard);
+    this.scene.add.image(x + w / 2, y + h / 2 + R.tableOffsetY, table).setOrigin(0.5, 1).setDepth(y + h / 2 + R.tableOffsetY).setScale(artScale(table));
+    this.scene.add.image(x + w / 2, y + R.boardOffsetY, board).setOrigin(0.5, 1).setDepth(y + R.boardOffsetY).setScale(artScale(board));
     addText(this.scene, x + R.nameInset, y + R.nameInset, room.name, { size: CONFIG.ui.smallFontSize, color: R.nameColor, origin: 0, stroke: CONFIG.ui.bodyStroke })
       .setDepth(y + R.nameInset);
 

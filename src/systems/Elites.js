@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { OFFICE_TEXTURES } from '../art/office.js';
 import { addText } from './Text.js';
 import { getEnemy } from '../data/enemies.js';
@@ -226,8 +227,9 @@ export default class Elites {
       // 바깥 선은 고정, 안쪽 원이 바깥까지 차오르면 실행
       this.gfx.lineStyle(t.outerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, c.r);
       this.gfx.lineStyle(t.innerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, Math.max(t.minRadius, c.r * p));
-      const icon = (this.icons[used++] ??= this.scene.add.image(0, 0, OFFICE_TEXTURES.alert).setDepth(CONFIG.depth.flying));
-      icon.setVisible(true).setScale(t.iconScale).setPosition(e.x + t.iconOffsetX * e.baseScale, e.y - t.iconOffsetY * e.baseScale);
+      const alertKey = artOr(this.scene, 'icon-alert', OFFICE_TEXTURES.alert);
+      const icon = (this.icons[used++] ??= this.scene.add.image(0, 0, alertKey).setDepth(CONFIG.depth.flying));
+      icon.setVisible(true).setScale(t.iconScale * artScale(alertKey)).setPosition(e.x + t.iconOffsetX * e.baseScale, e.y - t.iconOffsetY * e.baseScale);
     }
     // 던진 몬스터가 떨어지는 자리: 꽉 찬 원으로 남겨 둔다
     for (const l of this.landings) {

@@ -57,7 +57,10 @@ const PROJECTILES = {
   staple: { width: 9, height: 5, draw: drawStaple },
 };
 
+// 시즌 2 만화풍 그림(public/s2/proj-<id>.png)이 있으면 그것 (크기는 systems/View.js artScale)
 export function projectileTexture(scene, id) {
+  const s2Key = `s2-proj-${id}`;
+  if (scene.textures.exists(s2Key)) return s2Key;
   const key = PREFIX + id;
   return scene.textures.exists(key) ? key : DEFAULT_KEY;
 }

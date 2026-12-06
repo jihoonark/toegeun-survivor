@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { WALLETS, formatAmount } from '../data/benefits.js';
 import { addText } from './Text.js';
 import { projectileTexture } from '../art/projectiles.js';
@@ -63,7 +64,7 @@ export default class Hud {
       const cx = x + w.size / 2;
       const cy = y + w.size / 2;
       this.slots.push({
-        icon: fix(this.scene.add.image(cx, cy, EFFECT_TEXTURES.lock)),
+        icon: fix(this.scene.add.image(cx, cy, artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock)).setScale(artScale(artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock)))),
         level: fix(addText(this.scene, x + w.size + 1, y + w.size + 1, '', { size: CONFIG.ui.smallFontSize, origin: 1, stroke: CONFIG.ui.bodyStroke })),
       });
     }
@@ -79,7 +80,7 @@ export default class Hud {
       this.slotFrame.fillStyle(CONFIG.hud.mentalColors.outline, 0.85).fillRect(x, y, it.size, it.size);
       this.slotFrame.lineStyle(1, CONFIG.hud.mentalColors.back).strokeRect(x + 0.5, y + 0.5, it.size - 1, it.size - 1);
       this.itemSlots.push({
-        icon: fix(this.scene.add.image(x + it.size / 2, y + it.size / 2, EFFECT_TEXTURES.lock).setAlpha(0.6)),
+        icon: fix(this.scene.add.image(x + it.size / 2, y + it.size / 2, artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock)).setScale(artScale(artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock))).setAlpha(0.6)),
         level: fix(addText(this.scene, x + it.size + 1, y + it.size + 1, '', { size: CONFIG.ui.smallFontSize, origin: 1, stroke: CONFIG.ui.bodyStroke })),
       });
     }
@@ -97,17 +98,22 @@ export default class Hud {
     if (this.buffText.text !== text) this.buffText.setText(text);
   }
 
+  // 칸 아이콘: 시즌 2 그림은 render 배 크기라 줄인다
+  setIcon(icon, key, scale) {
+    return icon.setTexture(key).setScale(scale * artScale(key));
+  }
+
   // slots: Items.slots
   setItems(slots) {
     const scale = CONFIG.hud.itemSlots.iconScale;
     this.itemSlots.forEach((view, i) => {
       const slot = slots[i];
       if (!slot) {
-        view.icon.setTexture(EFFECT_TEXTURES.lock).setScale(1).setAlpha(0.6);
+        this.setIcon(view.icon, artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock), 1).setAlpha(0.6);
         view.level.setText('');
         return;
       }
-      view.icon.setTexture(itemTexture(this.scene, slot.def.icon)).setScale(scale).setAlpha(1);
+      this.setIcon(view.icon, itemTexture(this.scene, slot.def.icon), scale).setAlpha(1);
       view.level.setText(String(slot.level));
     });
   }
@@ -118,11 +124,11 @@ export default class Hud {
     this.slots.forEach((view, i) => {
       const slot = slots[i];
       if (!slot) {
-        view.icon.setTexture(EFFECT_TEXTURES.lock).setScale(1).setAlpha(0.6);
+        this.setIcon(view.icon, artOr(this.scene, 'icon-lock', EFFECT_TEXTURES.lock), 1).setAlpha(0.6);
         view.level.setText('');
         return;
       }
-      view.icon.setTexture(projectileTexture(this.scene, slot.def.projectile)).setScale(scale).setAlpha(1);
+      this.setIcon(view.icon, projectileTexture(this.scene, slot.def.projectile), scale).setAlpha(1);
       view.level.setText(String(slot.level));
     });
   }

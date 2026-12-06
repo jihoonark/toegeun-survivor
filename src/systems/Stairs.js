@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { OFFICE_TEXTURES } from '../art/office.js';
 import { addText } from './Text.js';
 import { drawEdgeArrow } from './EdgeArrow.js';
@@ -35,9 +36,11 @@ export default class Stairs {
     this.open = true;
 
     // 계단은 바닥에 그려진 것처럼 모든 것보다 아래. 위에 "계단" 글자가 둥실둥실
-    const image = this.scene.add.image(this.x, this.y, OFFICE_TEXTURES.stairs).setOrigin(0.5, 1).setDepth(CONFIG.depth.floor + 2);
-    image.setScale(s.appearScale);
-    this.scene.tweens.add({ targets: image, scale: 1, duration: s.appearTime, ease: 'Back.Out' });
+    const key = artOr(this.scene, 'stairs', OFFICE_TEXTURES.stairs);
+    const full = artScale(key);
+    const image = this.scene.add.image(this.x, this.y, key).setOrigin(0.5, 1).setDepth(CONFIG.depth.floor + 2);
+    image.setScale(s.appearScale * full);
+    this.scene.tweens.add({ targets: image, scale: full, duration: s.appearTime, ease: 'Back.Out' });
     const label = addText(this.scene, this.x, this.y - s.labelOffsetY, '계단 ↓', { size: CONFIG.ui.smallFontSize, color: CONFIG.colors.accent })
       .setDepth(CONFIG.depth.flying);
     this.scene.tweens.add({ targets: label, y: label.y - s.labelBob, duration: s.labelBobTime, yoyo: true, repeat: -1, ease: 'Sine.InOut' });

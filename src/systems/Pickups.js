@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { EFFECT_TEXTURES } from '../art/effects.js';
 
 // 결재 서류(경험치): 몬스터를 처치한 자리에 떨어지고, 가까이 가면 주인공 쪽으로 빨려 와서 주워진다
@@ -25,7 +26,8 @@ export default class Pickups {
     let paper = this.pool.find((p) => !p.active);
     if (!paper) {
       if (this.pool.length >= CONFIG.pickup.poolSize) return;
-      paper = this.scene.add.image(0, 0, EFFECT_TEXTURES.document).setOrigin(0.5, 1);
+      const key = artOr(this.scene, 'pickup-document', EFFECT_TEXTURES.document);
+      paper = this.scene.add.image(0, 0, key).setOrigin(0.5, 1).setScale(artScale(key));
       this.pool.push(paper);
     }
     const s = scatter;

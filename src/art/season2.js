@@ -12,6 +12,14 @@ export const S2_IMAGES = [
   'wall-sunset',
   // 주인공 걷기 (앞·뒤·옆 각 4장, 옆은 오른쪽을 본다. art_src/season2/hero/cut_walk.py)
   ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `hero-walk-${dir}-${i}`)),
+  // 무기·아이템·줍는 것·아이콘·계단 (art_src/season2/objects/cut_objects.py)
+  'proj-americano', 'proj-corporate-card', 'proj-staple', 'proj-resignation',
+  'item-energy-drink', 'item-multivitamin',
+  'pickup-document', 'pickup-bomb',
+  'benefit-envelope', 'benefit-bonus', 'benefit-holiday', 'benefit-welfareCard', 'benefit-mealTicket',
+  'stairs', 'icon-lock', 'icon-alert', 'npc-folder',
+  // 선배 NPC 걷기
+  ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `npc-senior-walk-${dir}-${i}`)),
   // 상사 걷기·액션 자세 (art_src/season2/enemies/cut_boss_motion.py). 액션은 오른쪽을 본다
   ...BOSS_ARTS.flatMap((art) => [
     ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `enemy-${art}-walk-${dir}-${i}`)),

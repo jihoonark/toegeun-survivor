@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
+import { artOr, artScale, s2 } from './View.js';
 import { EFFECT_TEXTURES } from '../art/effects.js';
 
 // 줍는 아이템 "전체 회신 폭탄" (GAME_SPEC.md 12장 "줍는 아이템"): 주우면 화면 안 몬스터를 한 번에 날려버린다
@@ -32,7 +33,8 @@ export default class Bombs {
   drop(x, y) {
     const b = CONFIG.bomb;
     this.lastDrop = this.scene.time.now;
-    const image = this.scene.add.image(x, y, EFFECT_TEXTURES.bomb).setOrigin(0.5, 1).setDepth(y);
+    const key = artOr(this.scene, 'pickup-bomb', EFFECT_TEXTURES.bomb);
+    const image = this.scene.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y).setScale(artScale(key));
     // 눈에 띄게 통통 튄다
     this.scene.tweens.add({ targets: image, y: y - b.bob, duration: b.bobTime, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.incoming.push({ image, x, y, left: b.lifetime, pulled: false, speed: 0 });

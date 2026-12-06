@@ -49,7 +49,10 @@ const ITEM_DRAWINGS = {
   multivitamin: drawMultivitamin,
 };
 
+// 시즌 2 만화풍 그림(public/s2/item-<icon>.png, 투사체 그림 키면 proj-<id>)이 있으면 그것
 export function itemTexture(scene, icon) {
+  const s2Key = icon.startsWith('projectile-') ? `s2-proj-${icon.slice('projectile-'.length)}` : `s2-item-${icon}`;
+  if (scene.textures.exists(s2Key)) return s2Key;
   const key = PREFIX + icon;
   return scene.textures.exists(key) ? key : scene.textures.exists(icon) ? icon : DEFAULT_KEY;
 }
