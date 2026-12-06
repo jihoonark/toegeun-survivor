@@ -17,6 +17,47 @@
 
 export const ELITES = [
   {
+    // 12층 콜센터 (시즌 2). 전화 줄을 올가미처럼 던진다: 주인공 발밑에 예고 원 + 줄 → 원 안에 있으면 끌려가 잠깐 붙잡힌다
+    id: 'callcenter-lead',
+    name: '콜센터 팀장',
+    warning: '콜센터 팀장 등장!',
+    defeatLine: '고객님, 통화 종료하겠습니다!',
+    art: 'callcenter-lead',
+    scale: 1.4,
+    hp: 85,
+    speed: 40,
+    contactDamage: 2,
+    xp: 25,
+    xpPieces: 6,
+    knockbackScale: 0.2,
+    stunScale: 0.4,
+    bodyWidth: 20,
+    bodyHeight: 10,
+    hitRadius: 16,
+    hop: null,
+    // 시즌 2 걷기·액션 그림: 0 전화 줄 던지기, 1 잡아당기기, 2 헤드셋에 소리치기
+    motion: { cast: 0, fire: 1, idle: [2] },
+    skill: {
+      type: 'lasso',
+      first: 2500,
+      every: 5200,
+      telegraph: 900,
+      lines: ['잠깐만요, 연결해 드릴게요~', '끊지 마세요!', '아직 상담 안 끝났어요', '통화 대기 중이세요~'],
+      // 주인공이 range(px) 안에 있을 때만. 예고 원 반지름 radius(px)
+      range: 200,
+      radius: 26,
+      color: 0x3f8fe0,
+      // 원 안에 있으면 pull(px) 만큼 pullTime(ms) 동안 끌려가고 hold(ms) 동안 제자리, damage 만큼 멘탈
+      // (처음엔 멘탈 1·0.9초였는데 시험 봇이 콜센터 팀장에게 가장 많이 맞음 → 끌려가는 것만 벌칙으로)
+      pull: 60,
+      pullTime: 380,
+      hold: 650,
+      heldLabel: '통화 연결 중…',
+      damage: 0,
+    },
+    credit: null,
+  },
+  {
     // 15층 17:15. 주인공 발밑에 예고 원을 띄우고, 자기 둘레 몬스터를 그 원 안으로 던져 떠넘긴다
     id: 'neighbor-manager',
     name: '옆 팀 과장',

@@ -87,6 +87,46 @@ export const SKILLS = {
       elites.scene.events.emit('elite-fire', { enemy: e });
     },
   },
+
+  // 전화 줄 올가미 (콜센터 팀장, 시즌 2): 주인공 발밑에 파란 예고 원과 팀장에게서 이어진 줄
+  // 원이 다 차는 순간 원 안에 있으면 팀장 쪽으로 pull(px) 끌려가 hold(ms) 동안 제자리 ("통화 연결 중…"), damage 만큼 멘탈
+  //   skill: { range, radius, color, pull, pullTime, hold, heldLabel, damage }
+  lasso: {
+    aim(_elites, e, player) {
+      const s = skillOf(e);
+      if (Phaser.Math.Distance.Between(e.x, e.y, player.x, player.y) > s.range) return null;
+      return { x: player.x, y: player.y, r: s.radius, color: s.color, from: e };
+    },
+    fire(elites, e, cast, player) {
+      const s = skillOf(e);
+      const scene = elites.scene;
+      if (Phaser.Math.Distance.Between(player.x, player.y, cast.x, cast.y) <= cast.r) {
+        player.freeze(s.hold, s.heldLabel);
+        if (s.damage > 0) player.hurt(s.damage);
+        // 팀장 쪽으로 끌어당긴다 (맵 밖으로는 안 나가게)
+        const fromX = player.x;
+        const fromY = player.y;
+        const d = Math.max(1, Phaser.Math.Distance.Between(fromX, fromY, e.x, e.y));
+        const pull = Math.min(s.pull, d - 16);
+        const toX = fromX + ((e.x - fromX) / d) * pull;
+        const toY = fromY + ((e.y - fromY) / d) * pull;
+        const b = scene.physics.world.bounds;
+        scene.tweens.addCounter({
+          from: 0,
+          to: 1,
+          duration: s.pullTime,
+          ease: 'Quad.In',
+          onUpdate: (tw) => {
+            const k = tw.getValue();
+            player.body.reset(Phaser.Math.Clamp(Phaser.Math.Linear(fromX, toX, k), b.x + 8, b.right - 8), Phaser.Math.Clamp(Phaser.Math.Linear(fromY, toY, k), b.y + 8, b.bottom - 8));
+          },
+        });
+        elites.cords.push({ enemy: e, spawnId: e.spawnId, left: s.pullTime + s.hold });
+        scene.juice?.sfx.play('alarm');
+      }
+      scene.events.emit('elite-fire', { enemy: e });
+    },
+  },
 };
 
 export default class Elites {
@@ -104,6 +144,8 @@ export default class Elites {
     // 날아가는 몬스터와, 떨어질 때 주인공을 맞히는 자리
     this.flights = [];
     this.landings = [];
+    // 전화 줄로 주인공을 붙잡고 있는 동안 그리는 줄 (lasso)
+    this.cords = [];
   }
 
   // 몬스터를 (x, y) 로 포물선을 그리며 던진다. 날아가는 동안은 쫓지도, 주인공·다른 몬스터에 닿지도, 무기에 맞지도 않는다
@@ -209,6 +251,25 @@ export default class Elites {
     this.updateFlights(delta, player, projectiles);
     this.updateBubbles(delta);
     this.draw(enemies);
+    // 붙잡힌 동안 팀장 손과 주인공을 잇는 전화 줄 (꼬불꼬불)
+    this.cords = this.cords.filter((c) => {
+      c.left -= delta;
+      if (c.left <= 0 || !c.enemy.active || c.enemy.spawnId !== c.spawnId) return false;
+      const e = c.enemy;
+      const hx = e.x;
+      const hy = e.y - CONFIG.elite.cordHand * e.baseScale;
+      const px = player.x;
+      const py = player.y - CONFIG.player.handHeight;
+      this.gfx.lineStyle(2, 0x1a1420, 1).beginPath().moveTo(hx, hy);
+      const n = 14;
+      for (let i = 1; i <= n; i++) {
+        const k = i / n;
+        const wob = Math.sin(k * Math.PI * 7) * 3 * (1 - Math.abs(k - 0.5));
+        this.gfx.lineTo(Phaser.Math.Linear(hx, px, k), Phaser.Math.Linear(hy, py, k) + wob);
+      }
+      this.gfx.strokePath();
+      return true;
+    });
   }
 
   // 예고 원과 머리 옆 "!"
@@ -227,6 +288,8 @@ export default class Elites {
       // 바깥 선은 고정, 안쪽 원이 바깥까지 차오르면 실행
       this.gfx.lineStyle(t.outerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, c.r);
       this.gfx.lineStyle(t.innerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, Math.max(t.minRadius, c.r * p));
+      // 전화 줄 올가미: 팀장 손에서 예고 원까지 점점 진해지는 줄
+      if (c.from) this.gfx.lineStyle(2, color, 0.3 + 0.6 * p).lineBetween(e.x, e.y - CONFIG.elite.cordHand * e.baseScale, c.x, c.y);
       const alertKey = artOr(this.scene, 'icon-alert', OFFICE_TEXTURES.alert);
       const icon = (this.icons[used++] ??= this.scene.add.image(0, 0, alertKey).setDepth(CONFIG.depth.flying));
       icon.setVisible(true).setScale(t.iconScale * artScale(alertKey)).setPosition(e.x + t.iconOffsetX * e.baseScale, e.y - t.iconOffsetY * e.baseScale);

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { getEnemy } from '../data/enemies.js';
+import { addText } from './Text.js';
+import { s2 } from './View.js';
 
 // 층 특별 규칙 (GAME_SPEC.md 12장 "층 구성"). 층 데이터 rules 의 type 으로 부른다
 // 새 규칙은 RULES 에 클래스를 추가하면 된다: new Rule(scene, 데이터 항목), update(delta, minutes, player)
@@ -129,6 +131,89 @@ RULES.finalBoss = class {
         scene.spawner.spawnAt(def, this.boss.x + Math.cos(a) * p.spawn.radius, this.boss.y + Math.sin(a) * p.spawn.radius);
       }
     }
+  }
+};
+
+// "전화 받으세요" (시즌 2 12층 콜센터): 책상 전화가 수시로 울린다
+// 울리는 책상 앞(answerRadius)에 answerTime(ms) 동안 서 있으면 "통화 완료" (경험치 reward.xp), ring(ms) 안에 못 받으면 진상 고객이 튀어나온다
+//   { type: 'phoneCalls', first, every(ms), ring(ms), maxRinging, range(px), minDistance(px), answerRadius(px), answerTime(ms),
+//     penalty: { enemy, count: [최소, 최대] }, reward: { xp } }
+// 장면 이벤트 'phone-ring' { x, y }, 'phone-answered' { x, y }, 'phone-missed' { x, y, count }
+RULES.phoneCalls = class {
+  constructor(scene, rule) {
+    this.scene = scene;
+    this.rule = rule;
+    this.left = rule.first;
+    this.calls = [];
+    this.gfx = scene.add.graphics().setDepth(CONFIG.depth.flying - 3);
+  }
+
+  update(delta, _minutes, player) {
+    const scene = this.scene;
+    const r = this.rule;
+    this.left -= delta;
+    if (this.left <= 0) {
+      this.left += r.every;
+      if (this.calls.length < r.maxRinging) this.ring(player);
+    }
+    this.gfx.clear();
+    this.calls = this.calls.filter((c) => {
+      c.left -= delta;
+      const near = Phaser.Math.Distance.Between(player.x, player.y, c.x, c.y + CONFIG.phone.frontY) <= r.answerRadius;
+      c.answer = near ? c.answer + delta : Math.max(0, c.answer - delta * 0.5);
+      // 남은 시간 고리(빨강) + 받는 중 고리(초록)
+      const k = Math.max(0, c.left / r.ring);
+      this.gfx.lineStyle(3, 0xe03a3a, 0.9).beginPath().arc(c.x, c.y - CONFIG.phone.ringY, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k).strokePath();
+      if (c.answer > 0) this.gfx.lineStyle(3, 0x5bd16a, 1).beginPath().arc(c.x, c.y - CONFIG.phone.ringY, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, c.answer / r.answerTime)).strokePath();
+      this.gfx.lineStyle(1, 0xfff2c0, 0.5).strokeCircle(c.x, c.y + CONFIG.phone.frontY, r.answerRadius);
+      c.label.setPosition(c.x, c.y - CONFIG.phone.ringY - 16 + Math.sin(c.left / 70) * 1.5);
+      if (c.answer >= r.answerTime) return this.finish(c, true);
+      if (c.left <= 0) return this.finish(c, false);
+      return true;
+    });
+  }
+
+  ring(player) {
+    const scene = this.scene;
+    const r = this.rule;
+    const desks = (scene.deskImages ?? []).filter((d) => {
+      const dist = Phaser.Math.Distance.Between(d.x, d.y, player.x, player.y);
+      return dist <= r.range && dist >= r.minDistance && !this.calls.some((c) => c.desk === d);
+    });
+    const desk = Phaser.Utils.Array.GetRandom(desks);
+    if (!desk) return;
+    const ringingKey = s2(scene, 'desk-ringing');
+    if (ringingKey) desk.image.setTexture(ringingKey);
+    const label = addText(scene, desk.x, desk.y, '📞 따르릉', { size: CONFIG.ui.smallFontSize, color: CONFIG.colors.accent, stroke: CONFIG.ui.bodyStroke }).setDepth(CONFIG.depth.flying);
+    scene.tweens.add({ targets: desk.image, x: desk.x + 0.8, duration: 40, yoyo: true, repeat: -1 });
+    this.calls.push({ desk, x: desk.x, y: desk.y, left: r.ring, answer: 0, label });
+    scene.juice?.sfx.play('alarm');
+    scene.events.emit('phone-ring', { x: desk.x, y: desk.y });
+  }
+
+  finish(c, answered) {
+    const scene = this.scene;
+    const r = this.rule;
+    scene.tweens.killTweensOf(c.desk.image);
+    c.desk.image.setX(c.desk.x).setTexture(c.desk.key);
+    c.label.destroy();
+    if (answered) {
+      scene.events.emit('xp-gained', { amount: r.reward.xp });
+      scene.juice?.popText(c.x, c.y - CONFIG.phone.ringY - 10, '통화 완료!', CONFIG.colors.accent);
+      scene.juice?.sfx.play('ping');
+      scene.events.emit('phone-answered', { x: c.x, y: c.y });
+      return false;
+    }
+    const def = getEnemy(r.penalty.enemy);
+    const count = Phaser.Math.Between(...r.penalty.count);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      const e = scene.spawner.spawnAt(def, c.x + Math.cos(a) * 6, c.y + CONFIG.phone.frontY + Math.sin(a) * 6);
+      e?.knockback(Math.cos(a), Math.sin(a) + 0.5, 140, 260);
+    }
+    scene.hud?.showWarning('전화 안 받았다! 진상 고객!', CONFIG.colors.danger);
+    scene.events.emit('phone-missed', { x: c.x, y: c.y, count });
+    return false;
   }
 };
 

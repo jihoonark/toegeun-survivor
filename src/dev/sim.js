@@ -31,8 +31,13 @@ const BOT_BASE = {
   stairsSnap: 70, // 계단이 이 거리 안이면 곧장 간다
   bossDist: 120, // 13층 17:59 최종 보스와 이 거리를 지키며 싸운다 (사람처럼 붙어서 잡으러 간다)
   bossPull: 8,
+  phoneRange: 170, // 12층: 이 거리 안에서 울리는 전화는 받으러 간다 (사람처럼)
+  phonePull: 0.07, // 받는 자리까지 남은 거리(px)당 감점
 };
 const BOT = BOT_BASE;
+
+// 봇은 점프 버튼을 못 누르므로 점프 슬리퍼(kind stomp) 카드는 다른 카드가 있으면 고르지 않는다
+const botPick = (choices) => Phaser.Utils.Array.GetRandom(choices.filter((c) => c.weapon?.kind !== 'stomp').length ? choices.filter((c) => c.weapon?.kind !== 'stomp') : choices);
 
 const yieldNow = () => new Promise((resolve) => {
   const ch = new MessageChannel();
@@ -118,6 +123,12 @@ function makeMover(scene, tune = {}) {
     const enemies = scene.enemies.getChildren().filter((e) => e.active && Phaser.Math.Distance.Between(e.x, e.y, p.x, p.y) < BOT.dangerRange + 60);
     const shots = scene.enemyShots.pool.filter((s) => s.active);
     const marks = scene.elites?.marks ?? [];
+    // 12층: 가까운 울리는 전화의 받는 자리
+    const phoneRule = scene.floorRules?.rules.find((r) => r.calls);
+    const call = phoneRule?.calls
+      .map((c) => ({ x: c.x, y: c.y + CONFIG.phone.frontY }))
+      .filter((c) => Phaser.Math.Distance.Between(c.x, c.y, p.x, p.y) < BOT.phoneRange)
+      .sort((a, b) => Phaser.Math.Distance.Between(a.x, a.y, p.x, p.y) - Phaser.Math.Distance.Between(b.x, b.y, p.x, p.y))[0];
     const finalBoss = scene.clockHold != null ? scene.enemies.getChildren().find((e) => e.active && e.def.boss) : null;
     const score = (x, y) => {
       let s = 0;
@@ -135,6 +146,7 @@ function makeMover(scene, tune = {}) {
       if (x < m || y < m || x > width - m || y > height - m) s += 5;
       s += BOT.centerPull * (Math.abs(x - width / 2) / width + Math.abs(y - height / 2) / height);
       if (field) s += BOT.stairsWeight * field(x, y);
+      if (call) s += BOT.phonePull * Phaser.Math.Distance.Between(call.x, call.y, x, y);
       if (finalBoss) s += BOT.bossPull * Math.abs(Phaser.Math.Distance.Between(finalBoss.x, finalBoss.y, x, y) - BOT.bossDist) / BOT.bossDist;
       for (const b of scene.bombs?.items ?? []) {
         const d = Phaser.Math.Distance.Between(b.x, b.y, x, y);
@@ -214,7 +226,7 @@ export function installSim(game) {
       const levelUp = game.scene.getScene('LevelUp');
       if (levelUp.sys.isActive() && levelUp.choices && !levelUp.picked) {
         levelUp.ready = true;
-        levelUp.choose(Phaser.Utils.Array.GetRandom(levelUp.choices));
+        levelUp.choose(botPick(levelUp.choices));
         levelUps++;
         if (scene.shiftMinutes() < 30) levelUpsBefore30++;
       }
@@ -308,7 +320,7 @@ export function installSim(game) {
       const levelUp = game.scene.getScene('LevelUp');
       if (levelUp.sys.isActive() && levelUp.choices) {
         levelUp.ready = true;
-        levelUp.choose(Phaser.Utils.Array.GetRandom(levelUp.choices));
+        levelUp.choose(botPick(levelUp.choices));
       }
       if (scene.ended || (scene.shiftMinutes && scene.shiftMinutes() >= minutes)) break;
       if (frame % 300 === 0) await yieldNow();
@@ -334,7 +346,7 @@ export function installSim(game) {
       const levelUp = game.scene.getScene('LevelUp');
       if (levelUp.sys.isActive() && levelUp.choices) {
         levelUp.ready = true;
-        levelUp.choose(Phaser.Utils.Array.GetRandom(levelUp.choices));
+        levelUp.choose(botPick(levelUp.choices));
       }
       if (test(game.scene.getScene('Game'))) return frame;
       if (frame % 300 === 0) await yieldNow();

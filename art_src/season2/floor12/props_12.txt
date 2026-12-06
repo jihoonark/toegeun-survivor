@@ -1,0 +1,6 @@
+Create a PROPS SHEET for the call center floor of a 2D top-down three-quarter-view cartoon office game. Match the art style of the attached images exactly (clean hand-painted cel-shaded cartoon, bold smooth dark outlines, vibrant colors). BACKGROUND: a perfectly flat, plain chroma-key green background (#00FF00) everywhere, no shadows on the background except a very soft small grey shadow under each object, no green on the objects. Same camera angle and scale as the attached props sheet. Draw separately, evenly spaced in one row of 4, no overlapping:
+1. A call center cubicle desk: a desk with low grey fabric partition walls on the back and sides, a monitor, a headset on a hook, a desk phone, sticky notes.
+2. The same cubicle desk but the desk phone is RINGING: the handset jumping up with yellow shake lines and a glowing red light.
+3. A tall standing sales-target board with a big bar chart and a red target line (abstract bars only).
+4. A water-cooler-style coffee machine station with paper cups.
+No text, no letters, no numbers, no logos, no real brands anywhere.

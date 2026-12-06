@@ -1,7 +1,7 @@
 // 시즌 2 만화풍 그림 목록 (public/s2/*.png, art_src/season2/export_game.py 가 만든다)
 // 불러온 그림은 's2-<이름>' 으로 쓴다 (systems/View.js 의 s2()). 파일이 없으면 그 자리는 코드로 그린 도트를 그대로 쓴다
 // 걷기·액션 그림이 있는 사람 캐릭터 (몬스터 데이터의 art)
-export const BOSS_ARTS = ['team-lead', 'neighbor-manager', 'facilitator'];
+export const BOSS_ARTS = ['team-lead', 'neighbor-manager', 'facilitator', 'callcenter-lead'];
 
 export const S2_IMAGES = [
   'hero',
@@ -20,6 +20,9 @@ export const S2_IMAGES = [
   'stairs', 'icon-lock', 'icon-alert', 'npc-folder',
   // 시즌 2 새 무기 아이콘·필살기 컷인 (objects/cut_new_weapons.py)
   'proj-lanyard', 'proj-glasses', 'proj-slippers', 'cutin-hero',
+  // 12층 콜센터 (floor12/cut12.py)
+  'floor-12', 'desk-call', 'desk-ringing', 'target-board', 'coffee-station',
+  'enemy-complaint', 'enemy-quote', 'enemy-quote-small',
   // 선배 NPC 걷기
   ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `npc-senior-walk-${dir}-${i}`)),
   // 상사 걷기·액션 자세 (art_src/season2/enemies/cut_boss_motion.py). 액션은 오른쪽을 본다

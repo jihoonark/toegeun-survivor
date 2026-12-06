@@ -11,6 +11,7 @@
 //     light     조명 색을 화면 전체에 얇게 덮는다 { color: 0xrrggbb, alpha } (없으면 null)
 //     music     배경음악 이름 (src/data/music.js)
 //     wall      시즌 2 창가 벽 그림 이름 (public/s2/wall-<이름>.png, 없으면 벽 없음)
+//     desk      시즌 2 책상 그림 이름 (public/s2/<이름>.png, 없으면 보통 책상)
 //   map       맵. 좌표는 픽셀, 가구는 발밑(아래쪽 가운데) 기준
 //     width, height   맵 크기 (화면 480x270 보다 넓게, 카메라가 따라간다)
 //     start           주인공이 시작하는 곳 [x, y]
@@ -342,6 +343,101 @@ export const FLOORS = [
             },
           },
         ],
+      },
+    ],
+  },
+  // ── 시즌 2: 영업팀 (docs/시즌2_기획.md) ──
+  {
+    id: 12,
+    name: '12층',
+    zone: '영업팀',
+    intro: '전화벨이 끊이지 않는 콜센터. 울리는 전화는 받아야 한다',
+    theme: {
+      floor: { pattern: 'carpet', base: '#4f6a6e', dark: '#435c60', light: '#5c7a7e' },
+      light: null,
+      music: 'game',
+      wall: 'sunset',
+      // 책상 그림: 칸막이 콜센터 책상 (public/s2/desk-call.png)
+      desk: 'desk-call',
+    },
+    map: {
+      width: 1000,
+      height: 620,
+      start: [500, 330],
+      desk: [500, 300],
+      stairs: [[70, 315], [930, 315], [500, 60], [500, 580]],
+      furniture: [
+        {
+          type: 'desk',
+          // 칸막이 책상 줄 4줄 (가운데 가로 통로와 세로 통로 두 줄은 비워 둔다)
+          // (처음 40개는 통로가 좁아 시험 봇이 갇혀 야근 → 줄 사이를 넓힘)
+          positions: [
+            [120, 130], [176, 130], [380, 130], [436, 130], [564, 130], [620, 130], [824, 130], [880, 130],
+            [176, 230], [232, 230], [768, 230], [824, 230],
+            [176, 420], [232, 420], [768, 420], [824, 420],
+            [120, 520], [176, 520], [380, 520], [436, 520], [564, 520], [620, 520], [824, 520], [880, 520],
+            [436, 325], [564, 325],
+          ],
+        },
+        { type: 'plant', positions: [[24, 40], [976, 40], [24, 600], [976, 600]] },
+        // 가운데 통로 양옆 실적판, 구석 커피 머신 (시즌 2 그림만 있는 가구)
+        { type: 'target-board', positions: [[310, 330], [690, 330]] },
+        { type: 'coffee-station', positions: [[40, 330], [960, 330]] },
+      ],
+    },
+    // 15층과 같은 정도로 시작 (12층의 어려움은 전화·콜센터 팀장에서)
+    stages: [
+      { at: 0, interval: 1150, batch: [1, 1], hp: 1, speed: 1 },
+      { at: 10, interval: 950, batch: [1, 2], hp: 1.15, speed: 1.02 },
+      { at: 20, interval: 900, batch: [1, 2], hp: 1.25, speed: 1 },
+      { at: 30, interval: 750, batch: [1, 2], hp: 1.45, speed: 1.03 },
+      { at: 40, interval: 600, batch: [1, 2], hp: 1.7, speed: 1.06 },
+      { at: 50, interval: 480, batch: [2, 3], hp: 2, speed: 1.1 },
+      { at: 55, interval: 440, batch: [2, 3], hp: 2.05, speed: 1.12 },
+    ],
+    // 견적서가 주인공. 진상 고객은 주로 안 받은 전화에서
+    // (거래처 전화는 내 자리 퀴즈 벌칙용으로 튼튼하고 빨라서 넣지 않는다: 넣었더니 시험 봇 11판 모두 17:12~17:23 야근)
+    enemies: [
+      { id: 'email', weight: 1 },
+      { id: 'quote', weight: 0.8, from: 4 },
+      { id: 'meeting', weight: 0.3, from: 18 },
+      { id: 'complaint', weight: 0.25, from: 24 },
+      { id: 'postit', weight: 0.25, from: 25 },
+      { id: 'deadline', weight: 0.7, from: 48 },
+    ],
+    waves: [
+      { at: 3, type: 'line', count: 6, gap: 16, enemy: 'email' },
+      { at: 8, type: 'ring', count: 8 },
+      { at: 14, type: 'line', count: 8, gap: 18, enemy: 'quote' },
+      { at: 26, type: 'ring', count: 10 },
+      { at: 30, type: 'boss', enemy: 'team-lead', warning: '팀장님도 영업 회의 들어오심!' },
+      { at: 34, type: 'line', count: 8, gap: 16, enemy: 'complaint' },
+      { at: 38, type: 'ring', count: 12 },
+      { at: 46, type: 'line', count: 10, gap: 18, enemy: 'quote' },
+      { at: 50, type: 'ring', count: 12 },
+      { at: 55, type: 'warning', warning: '퇴근 5분 전!' },
+      { at: 55.2, type: 'ring', count: 14 },
+    ],
+    // 17:20 콜센터 팀장, 17:42 한 번 더
+    elites: [
+      { id: 'callcenter-lead', at: 20 },
+      { id: 'callcenter-lead', at: 42 },
+    ],
+    rules: [
+      {
+        type: 'phoneCalls',
+        // 17:02 부터 11초마다, 한 번에 최대 2대. 6.5초 안에 1.3초 서 있으면 받는다
+        // (처음 9초·2~3마리는 시험 봇 8판 모두 17:14~17:33 야근 → 완화)
+        first: 12000,
+        every: 11000,
+        ring: 6500,
+        maxRinging: 2,
+        range: 260,
+        minDistance: 50,
+        answerRadius: 22,
+        answerTime: 1300,
+        penalty: { enemy: 'complaint', count: [1, 2] },
+        reward: { xp: 4 },
       },
     ],
   },

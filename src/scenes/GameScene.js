@@ -39,7 +39,7 @@ const GAME_EVENTS = [
   'elite-spawned', 'elite-aim', 'elite-fire', 'elite-landing', 'stairs-open',
   'meeting-door', 'meeting-stop',
   'shot-parried', 'elite-reflect', 'elite-returned', 'bomb-dropped', 'bomb-exploded',
-  'benefit-collected', 'leave-used',
+  'benefit-collected', 'leave-used', 'phone-ring', 'phone-answered', 'phone-missed',
 ];
 
 export default class GameScene extends Phaser.Scene {
@@ -287,13 +287,20 @@ export default class GameScene extends Phaser.Scene {
     }
 
     // 탑다운 3/4 시점: 발밑 y가 클수록 앞에 그려지도록 깊이를 y로 둔다
+    // 장면이 다시 시작돼도 이전 판 책상이 남지 않게 새로
+    this.deskImages = [];
     // 시즌 2 그림이 있으면 그것 (책상은 보통·어질러진 두 종류를 번갈아)
     for (const { type, positions } of furniture) {
-      const key = OFFICE_TEXTURES[type];
+      // 시즌 2 그림만 있는 가구(실적판·커피 머신 등)도 된다
+      const key = OFFICE_TEXTURES[type] ?? s2(this, type);
       if (!key) throw new Error(`알 수 없는 가구 종류: ${type}`);
       positions.forEach(([x, y], i) => {
-        const art = type === 'desk' ? s2(this, i % 3 === 2 ? 'desk-messy' : 'desk') : s2(this, type);
-        this.add.image(x, y, art ?? key).setOrigin(0.5, 1).setDepth(y).setScale(art ? 1 / RENDER : 1);
+        // 층마다 책상 그림을 바꿀 수 있다 (theme.desk, 예: 12층 콜센터 칸막이 책상 'desk-call')
+        const deskArt = theme.desk ? s2(this, theme.desk) : null;
+        const art = type === 'desk' ? deskArt ?? s2(this, i % 3 === 2 ? 'desk-messy' : 'desk') : s2(this, type);
+        const image = this.add.image(x, y, art ?? key).setOrigin(0.5, 1).setDepth(y).setScale(art ? 1 / RENDER : 1);
+        // 전화가 울리는 책상 등 층 규칙에서 쓴다 (systems/FloorRules.js)
+        if (type === 'desk') this.deskImages.push({ x, y, image, key: art ?? key });
       });
     }
     // 주인공은 가구 발밑을 지나갈 수 없다 (구석에 몰리면 위험해진다)
