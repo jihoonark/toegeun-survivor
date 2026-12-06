@@ -75,13 +75,27 @@ export default class Combat {
       if (slot.cooldownLeft > 0) continue;
 
       const w = slot.stats;
+      const damage = w.damage * damageMultiplier * (slot.bonus ?? 1);
+      // 시즌 2 동작 무기 (사원증 줄·레이저 안경). 점프 슬리퍼는 점프 버튼으로만 (systems/Jump.js)
+      if (w.kind) {
+        if (w.kind === 'stomp') {
+          slot.cooldownLeft = 0;
+          continue;
+        }
+        if (!this.moves?.trigger(w, damage)) {
+          slot.cooldownLeft = 0;
+          continue;
+        }
+        slot.cooldownLeft += w.cooldown;
+        continue;
+      }
       const target = this.nearestEnemy(w.range);
       if (!target) {
         // 적이 없으면 쿨다운이 찬 상태로 기다렸다가 나타나는 즉시 던진다
         slot.cooldownLeft = 0;
         continue;
       }
-      this.fire(w, target, w.damage * damageMultiplier * (slot.bonus ?? 1));
+      this.fire(w, target, damage);
       slot.cooldownLeft += w.cooldown;
     }
   }
@@ -116,6 +130,23 @@ export default class Combat {
         if (!projectile.active) break;
       }
     }
+  }
+
+  // 투사체 없이 바로 맞히기 (휘두르기·빛줄기·충격파). (fromX, fromY) 에서 밀려나는 방향
+  strike(enemy, damage, weapon, fromX, fromY) {
+    if (!enemy.active || enemy.flight) return;
+    const aim = enemy.getAimPoint ? enemy.getAimPoint() : enemy.getCenter();
+    enemy.takeDamage(damage, weapon);
+    this.scene.events.emit('enemy-hit', { enemy, damage, x: aim.x, y: aim.y, vx: aim.x - fromX, vy: aim.y - fromY, weapon });
+  }
+
+  // 무기 사거리 안(원)의 살아 있는 적 (흔들기·충격파 판정용)
+  enemiesNear(x, y, radius) {
+    return this.enemies.getChildren().filter((e) => {
+      if (!e.active || e.flight) return false;
+      const reach = radius + (e.def?.hitRadius ?? 8);
+      return Phaser.Math.Distance.Squared(x, y, e.x, e.y) <= reach * reach;
+    });
   }
 
   onHit(projectile, enemy) {

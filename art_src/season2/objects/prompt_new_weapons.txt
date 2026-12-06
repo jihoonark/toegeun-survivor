@@ -1,0 +1,11 @@
+Create a sheet of 4 game art pieces for a 2D cartoon office action game, in a single row of 4 cells, evenly spaced, no overlapping, wide 16:9 layout.
+Match the art style of the attached images exactly (clean hand-painted cel-shaded cartoon, bold smooth dark outlines, vibrant colors). The hero in the attached model sheet is the main character.
+
+BACKGROUND: a perfectly flat, plain chroma-key green background (#00FF00) everywhere, no shadows on the background, no green on the art.
+
+1. An employee ID card on a blue lanyard strap: the light-blue ID card with a small face silhouette (no text), the blue lanyard strap curving up from it, drawn as a dynamic swinging weapon icon.
+2. A pair of black thick-rimmed office glasses seen from the front, with bright red glowing lenses and a small sparkle, as if about to shoot laser beams.
+3. A pair of blue rubber office slippers (open-toe sandal slippers) with a white strap, slightly springy-looking, side by side.
+4. The HERO from the attached model sheet as a dramatic close-up bust (head and chest only), facing slightly right, shouting with his mouth wide open in triumph, one fist raised next to his face, fierce determined eyes with the dark tired circles, hair blowing back, his red tie flying. Same face, hair and outfit as the model sheet exactly.
+
+No text, no letters, no numbers, no logos anywhere.

@@ -4,6 +4,9 @@ import { addText } from '../systems/Text.js';
 import Controls from '../systems/Controls.js';
 import { touchDevice } from '../systems/Fullscreen.js';
 import { setupGameCameras, s2, RENDER } from '../systems/View.js';
+import WeaponMoves from '../systems/WeaponMoves.js';
+import Jump from '../systems/Jump.js';
+import Awaken from '../systems/Awaken.js';
 import Combat from '../systems/Combat.js';
 import Spawner from '../systems/Spawner.js';
 import Juice from '../systems/Juice.js';
@@ -67,6 +70,9 @@ export default class GameScene extends Phaser.Scene {
     this.floorRules = new FloorRules(this, this.floor);
     this.enemies = this.spawner.enemies;
     this.combat = new Combat(this, this.player, this.enemies);
+    // 시즌 2 새 무기 동작: 사원증 줄·레이저 안경 (WeaponMoves), 점프 슬리퍼 (Jump)
+    this.combat.moves = new WeaponMoves(this, this.combat);
+    this.jump = new Jump(this, this.combat);
     this.juice = new Juice(this);
     this.pickups = new Pickups(this, this.player);
     this.bombs = new Bombs(this, this.player);
@@ -96,6 +102,8 @@ export default class GameScene extends Phaser.Scene {
     // HUD가 'weapon-added' 를 들은 뒤에 무기를 쥐어 credit 알림과 무기 칸이 맞게 한다
     this.combat.addStarterWeapons(shop.starter(), 1 + this.perks.starterDamage);
     this.setupHeldBomb(this.perks.bomb);
+    // 시즌 2 필살기 "퇴근 각성" (처치 게이지, 오른쪽 아래 버튼·Q 키)
+    this.awaken = new Awaken(this);
     this.events.on('leave-used', () => {
       this.hud.showWarning('🎫 연차 사용! 잠깐 무적', CONFIG.colors.accent);
       this.juice.sfx.play('levelUp');
@@ -366,6 +374,9 @@ export default class GameScene extends Phaser.Scene {
     this.elites.update(delta, this.enemies, this.player, this.combat.projectiles);
     this.pickups.update(delta);
     this.bombs.update(delta);
+    this.combat.moves.update(delta);
+    this.jump.update(delta);
+    this.awaken.update(time);
     this.benefits.update(delta);
     this.juice.trails(this.combat.projectiles, delta);
     this.hud.updateBoss();

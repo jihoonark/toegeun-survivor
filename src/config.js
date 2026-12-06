@@ -11,6 +11,52 @@ export const CONFIG = {
     backgroundColor: '#1a1420',
   },
 
+  // 시즌 2 새 무기 동작 (systems/WeaponMoves.js). 무기별 수치는 data/weapons.js
+  weaponMoves: {
+    // 빛 번짐 (휴대폰이 느리면 false)
+    glow: true,
+    // 사원증 줄: 호 모양 잔상 길이(라디안)·겹·굵기·색, 줄 높이(발밑에서 px), 줄 색·굵기, 사원증 크기 배율
+    sweepTrail: 1.6,
+    sweepLayers: 5,
+    sweepWidth: 12,
+    sweepColor: 0x9fe3ff,
+    sweepAlpha: 0.9,
+    sweepLift: 12,
+    lanyardColor: 0x3f6fe0,
+    lanyardWidth: 2,
+    sweepCardScale: 1,
+    // 맞은 몬스터가 튕겨 나가는 세기(px/초)·시간(ms) (원래 넉백보다 세게)
+    sweepKnockback: 320,
+    sweepKnockTime: 180,
+    // 레이저 안경: 눈 높이(발밑에서 px), 빛 색, 쏠 때 화면 흔들림
+    eyeHeight: 30,
+    beamColor: 0xff4a4a,
+    beamShake: { duration: 90, intensity: 0.004 },
+  },
+
+  // 점프 (systems/Jump.js): 점프 슬리퍼가 있을 때만. 착지 충격파 고리 색·두께·퍼지는 시간(ms), 화면 흔들림
+  jump: {
+    ringColor: 0xfff2c0,
+    ringWidth: 4,
+    ringTime: 320,
+    landShake: { duration: 110, intensity: 0.006 },
+    // 버튼 (오른쪽 아래, 폭탄 버튼 왼쪽)
+    button: { right: 72, bottom: 40, radius: 18 },
+  },
+
+  // 필살기 "퇴근 각성" (systems/Awaken.js): 처치 need 마리마다 한 번. 쓰면 화면 안 일반 몬스터는 모두, 보스·엘리트는 최대 체력의 bossDamage 만큼
+  awaken: {
+    need: 120,
+    bossDamage: 0.3,
+    // 컷인: 멈추는 시간(ms), 들어오는 시간(ms), 글자
+    pause: 1300,
+    slideTime: 260,
+    text: '칼퇴!',
+    // 게이지·버튼 (오른쪽 아래 위쪽)
+    button: { right: 30, bottom: 92, radius: 18 },
+    gaugeColor: 0xffd23f,
+  },
+
   // 시즌 2 만화풍 그림 (public/s2, art_src/season2/export_game.py 가 만든다). 그림은 "게임 1칸 = render 픽셀"
   art: {
     // 발바닥 높이 (그림 아래 끝의 그림자 아래로 조금)

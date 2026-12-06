@@ -18,6 +18,8 @@ export const S2_IMAGES = [
   'pickup-document', 'pickup-bomb',
   'benefit-envelope', 'benefit-bonus', 'benefit-holiday', 'benefit-welfareCard', 'benefit-mealTicket',
   'stairs', 'icon-lock', 'icon-alert', 'npc-folder',
+  // 시즌 2 새 무기 아이콘·필살기 컷인 (objects/cut_new_weapons.py)
+  'proj-lanyard', 'proj-glasses', 'proj-slippers', 'cutin-hero',
   // 선배 NPC 걷기
   ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `npc-senior-walk-${dir}-${i}`)),
   // 상사 걷기·액션 자세 (art_src/season2/enemies/cut_boss_motion.py). 액션은 오른쪽을 본다
