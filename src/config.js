@@ -496,8 +496,18 @@ export const CONFIG = {
     timeout: 8000,
   },
 
+  // 매달 랭킹 보상 (랭킹 서버): 지난달 돈·복지포인트·레벨(그달 경험치) 1~places 등에게 메달과 연봉 reward
+  ranking: { places: 3, reward: 3000, wallet: 'salary' },
+
   // 랭킹 판 (scenes/RankScene.js, px)
-  rankPanel: { rows: 10, rowGap: 15, listY: 76, placeX: 70, nameX: 100, valueX: 400, tabY: 50, tab: { width: 96, height: 20 }, tabGap: 8, mineY: 228 },
+  rankPanel: {
+    rows: 9, rowGap: 13, listY: 98, placeX: 76, nameX: 92, valueX: 420, titleY: 32,
+    tabY: 54, tab: { width: 84, height: 20 }, tabGap: 6,
+    periodY: 77, period: { width: 64, height: 16 },
+    hintY: 214, mineY: 232,
+  },
+  // 프로필 판 (scenes/ProfileScene.js, px)
+  profilePanel: { nameY: 32, statsY: 68, lineGap: 15, medalsY: 174, medalGap: 14, medalColumns: 2 },
 
   // 출석 체크: 하루 한 번 엘리베이터에 처음 들어오면 연봉
   attendance: { reward: 2000, wallet: 'salary' },

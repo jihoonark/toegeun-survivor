@@ -51,6 +51,17 @@ export function xpToNext(level) {
   return L.firstNeed + L.needStep * (level - 1);
 }
 
+// 경험치 합계 → 레벨 (랭킹·프로필에서 남의 레벨을 셀 때)
+export function levelOfXp(xp) {
+  let level = 1;
+  let rest = Math.max(0, Number(xp) || 0);
+  while (rest >= xpToNext(level)) {
+    rest -= xpToNext(level);
+    level++;
+  }
+  return level;
+}
+
 // 닉네임 검사: 문제가 없으면 null, 있으면 이유 글
 export function checkName(raw) {
   const N = CONFIG.profile.name;

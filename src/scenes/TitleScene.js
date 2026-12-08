@@ -15,6 +15,7 @@ import { profile } from '../systems/Profile.js';
 import { openNameDialog } from '../systems/NameDialog.js';
 import { UPDATES } from '../data/updates.js';
 import { server } from '../systems/Server.js';
+import { medalLabel, weeklyFloor } from '../data/challenge.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -85,6 +86,7 @@ export default class TitleScene extends Phaser.Scene {
     const NB = CONFIG.profile.noticeButton;
     addButton(this, NB.x, NB.y, '📢 공지', () => this.openNotice(this.pickNotice(), true), NB);
     addButton(this, NB.x, NB.y + NB.height + 6, '🏆 랭킹', () => this.openRank(), NB);
+    addText(this, NB.x + NB.width / 2, NB.y + (NB.height + 6) * 2, `🔥 이번 주 도전 ${weeklyFloor()}층`, { size: 10, color: colors.accent }).setOrigin(1, 0.5);
 
     // 에셋 출처 표기 자리 (GAME_SPEC.md 5장). 구매 에셋을 쓰기 전까지는 임시 문구
     addText(this, width / 2, height - ui.title.creditBottom, '임시 그래픽: 코드로 그린 도트', { size: ui.smallFontSize, color: colors.textDim });
@@ -139,6 +141,8 @@ export default class TitleScene extends Phaser.Scene {
     this.nameText = addText(this, C.x, C.nameY, '', { size: ui.smallFontSize, origin: 0 }).setOrigin(0, 0.5);
     this.nameText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.editName(false));
     this.levelText = addText(this, C.x, C.levelY, '', { size: ui.smallFontSize, color: colors.accent }).setOrigin(0, 0.5);
+    // 레벨 줄을 누르면 내 프로필 (메달 달기)
+    this.levelText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openMyProfile());
     this.levelBar = this.add.graphics();
     this.attendText = addText(this, C.x, C.attendY, '', { size: 10, color: colors.textDim }).setOrigin(0, 0.5);
     this.refreshProfile();
@@ -211,9 +215,45 @@ export default class TitleScene extends Phaser.Scene {
     this.syncBonuses();
   }
 
-  syncBonuses() {
+  async syncBonuses() {
     if (profile.attendance().today) server.attend();
     for (const u of UPDATES) if (profile.noticeSeen(u.id)) server.notice(u.id);
+    // 지난달 랭킹 1~3등 메달 보상이 있으면 알림 → 받기를 누르면 게임 지갑에
+    const me = await server.me();
+    if (!me.awards?.length || !this.sys.isActive() && !this.scene.isPaused()) return;
+    this.popups.push(() => this.showAwards(me.awards));
+    if (!this.scene.isPaused()) this.nextPopup();
+  }
+
+  showAwards(awards) {
+    const R = CONFIG.ranking;
+    const total = awards.reduce((sum, a) => sum + a.reward, 0);
+    this.launchNotice({
+      header: '🏅 지난달 랭킹 보상',
+      pages: [{
+        title: '🎉 지난달 랭킹에 들었어요!',
+        lines: [
+          ...awards.map((a) => medalLabel(a)),
+          `보상 💵 ${formatAmount(R.wallet, total)}`,
+          '메달은 🏆 랭킹 → 내 이름 → 프로필에서 달 수 있어요',
+        ],
+      }],
+      doneLabel: `${formatAmount(R.wallet, total)} 받기`,
+      onDone: () => {
+        wallet.grant(R.wallet, total);
+        server.claim();
+        this.afterPopup();
+      },
+    });
+  }
+
+  // 내 프로필 (등록했을 때만)
+  openMyProfile() {
+    if (this.leaving || !server.registered()) return this.editName(false);
+    this.pressing = null;
+    this.sfx.play('ping');
+    this.scene.pause();
+    this.scene.launch('Profile', { id: server.id(), back: 'Title' });
   }
 
   showAttendance(checked) {
@@ -339,6 +379,7 @@ export default class TitleScene extends Phaser.Scene {
     else if (!progress.isOpen(id)) status = `🔒 ${progress.previousName(id)}을 클리어하면 열려요`;
     else if (progress.isCleared(id)) status = '✓ 클리어한 층';
     else status = '처음 가는 층';
+    if (floor && id === weeklyFloor() && progress.isOpen(id)) status += '\n🔥 이번 주 도전 층! 업무를 많이 처리해 보세요';
     this.infoStatus.setText(status).setColor(floor && progress.isOpen(id) ? CONFIG.colors.accent : CONFIG.colors.textDim);
     this.infoIntro.setText(floor?.intro ?? '');
   }

@@ -7,6 +7,7 @@
 import { CONFIG } from '../../src/config.js';
 import { checkName } from '../../src/systems/Profile.js';
 import { UPDATES } from '../../src/data/updates.js';
+import { weekKey, weeklyFloor, monthKey, previousMonthKey } from '../../src/data/challenge.js';
 
 const ORIGINS = ['https://jihoonark.github.io', 'http://localhost:5180', 'http://127.0.0.1:5180'];
 
@@ -21,6 +22,8 @@ const RUN = {
   // 한 판에 벌 수 있는 최대치 (넉넉하게)
   maxSalary: 60000,
   maxWelfare: 6000,
+  // 한 판에 처리할 수 있는 업무 수 최대치 (주간 도전)
+  maxTasks: 5000,
   // 다음 판 시작까지 최소 간격(ms)
   minGap: 5000,
 };
@@ -61,7 +64,10 @@ async function route(request, env) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
 
-  if (request.method === 'GET' && path === '/') return ok({ name: '퇴근 서바이버 랭킹 서버' });
+  // 달이 바뀌었으면 지난달 1~3등 메달·보상부터 나눠 준다 (처음 들어오는 요청이 한 번)
+  await ensureAwards(env);
+
+  if (request.method === 'GET' && path === '/') return ok({ name: '퇴근 서바이버 랭킹 서버', week: weekKey(), weeklyFloor: weeklyFloor() });
   if (request.method === 'POST' && path === '/register') return register(env, body);
   if (request.method === 'POST' && path === '/recover') return recover(env, body);
   if (request.method === 'GET' && path === '/rank') return rank(env, url, await auth(env, request));
@@ -71,7 +77,9 @@ async function route(request, env) {
   // 여기부터는 기기 열쇠가 있어야 한다
   const me = await auth(env, request);
   if (!me) return fail(401, '사원 등록이 필요해요');
-  if (request.method === 'GET' && path === '/me') return ok({ user: publicUser(me, true) });
+  if (request.method === 'GET' && path === '/me') return meInfo(env, me);
+  if (request.method === 'POST' && path === '/claim') return claim(env, me);
+  if (request.method === 'POST' && path === '/badge') return setBadge(env, me, body);
   if (request.method === 'POST' && path === '/rename') return rename(env, me, body);
   if (request.method === 'POST' && path === '/run/start') return runStart(env, me, body);
   if (request.method === 'POST' && path === '/run/end') return runEnd(env, me, body);
@@ -127,7 +135,7 @@ function publicUser(u, mine = false) {
     clears: u.clears,
     bestFloor: u.best_floor,
     medals: JSON.parse(u.medals || '[]'),
-    badge: u.badge,
+    badge: u.badge ? JSON.parse(u.badge) : null,
   };
   if (mine) out.attendedToday = u.last_attend === koreaDay();
   return out;
@@ -200,12 +208,13 @@ async function runEnd(env, me, body) {
   const minutes = Math.max(0, Math.min(60, Number(body.minutes) || 0));
   const salary = Math.max(0, Math.floor(Number(body.salary) || 0));
   const welfare = Math.max(0, Math.floor(Number(body.welfare) || 0));
+  const tasks = Math.max(0, Math.floor(Number(body.tasks) || 0));
   const elapsed = t - run.started_at;
 
   let rejected = null;
   if (elapsed > RUN.expireMs) rejected = '시간 초과';
   else if (elapsed < minutes * RUN.msPerMinute * RUN.minTimeRatio) rejected = '너무 빠름';
-  else if (salary > RUN.maxSalary || welfare > RUN.maxWelfare) rejected = '금액 초과';
+  else if (salary > RUN.maxSalary || welfare > RUN.maxWelfare || tasks > RUN.maxTasks) rejected = '금액 초과';
 
   const xp = rejected ? 0 : xpFor(run.floor, clear);
   const got = rejected ? { salary: 0, welfare: 0 } : { salary, welfare };
@@ -217,8 +226,89 @@ async function runEnd(env, me, body) {
       `UPDATE users SET salary = salary + ?, welfare = welfare + ?, xp = xp + ?, runs = runs + 1, clears = clears + ?,
         best_floor = CASE WHEN ? = 1 AND (best_floor IS NULL OR ? < best_floor) THEN ? ELSE best_floor END, updated_at = ? WHERE id = ?`,
     ).bind(got.salary, got.welfare, xp, clear && !rejected ? 1 : 0, clear && !rejected ? 1 : 0, run.floor, run.floor, t, me.id),
+    addMonthly(env, me.id, { ...got, xp }),
   ]);
-  return ok({ accepted: !rejected, reason: rejected, xp, ...got });
+  // 주간 도전: 이번 주 도전 층이면 처리한 업무 수 최고 기록
+  let weekly = null;
+  if (!rejected && run.floor === weeklyFloor(run.started_at)) {
+    const week = weekKey(run.started_at);
+    await env.DB.prepare(
+      `INSERT INTO weekly (user_id, week, floor, tasks, result) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, week) DO UPDATE SET tasks = excluded.tasks, result = excluded.result WHERE excluded.tasks > weekly.tasks`,
+    ).bind(me.id, week, run.floor, tasks, clear ? 'clear' : 'overtime').run();
+    weekly = { week, floor: run.floor, tasks };
+  }
+  return ok({ accepted: !rejected, reason: rejected, xp, ...got, weekly });
+}
+
+// 이번 달 기록에 더하기 (매달 1~3등 메달). 보상으로 받은 돈은 넣지 않는다 (1등이 계속 1등 하지 않게)
+function addMonthly(env, userId, { salary = 0, welfare = 0, xp = 0 }) {
+  return env.DB.prepare(
+    `INSERT INTO monthly (user_id, month, salary, welfare, xp) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (user_id, month) DO UPDATE SET salary = salary + excluded.salary, welfare = welfare + excluded.welfare, xp = xp + excluded.xp`,
+  ).bind(userId, monthKey(), salary, welfare, xp);
+}
+
+// ---------- 매달 메달·보상 ----------
+
+let awardedChecked = ''; // 이 서버 조각이 이미 확인한 달 (매 요청마다 표를 읽지 않게)
+
+async function ensureAwards(env) {
+  const prev = previousMonthKey();
+  if (awardedChecked === prev) return;
+  const done = await env.DB.prepare("SELECT value FROM meta WHERE key = 'awarded'").first();
+  if (done?.value >= prev) {
+    awardedChecked = prev;
+    return;
+  }
+  // 먼저 표시해서 두 요청이 같이 나눠 주지 않게 (awards 표의 UNIQUE 도 한 번 더 막는다)
+  await env.DB.prepare("INSERT INTO meta (key, value) VALUES ('awarded', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(prev).run();
+  const R = CONFIG.ranking;
+  for (const test of [0, 1]) {
+    for (const [board, col] of Object.entries(BOARDS)) {
+      const { results } = await env.DB.prepare(
+        `SELECT m.user_id, m.${col} AS v FROM monthly m JOIN users u ON u.id = m.user_id
+         WHERE m.month = ? AND u.test = ? AND m.${col} > 0 ORDER BY m.${col} DESC LIMIT ?`,
+      ).bind(prev, test, R.places).all();
+      for (let i = 0; i < results.length; i++) {
+        const place = i + 1;
+        const userId = results[i].user_id;
+        const res = await env.DB.prepare('INSERT OR IGNORE INTO awards (user_id, month, board, place, test, reward) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(userId, prev, board, place, test, R.reward)
+          .run();
+        if (!res.meta.changes) continue;
+        const user = await env.DB.prepare('SELECT medals FROM users WHERE id = ?').bind(userId).first();
+        const medals = [...JSON.parse(user?.medals || '[]'), { month: prev, board, place }];
+        await env.DB.prepare('UPDATE users SET medals = ?, salary = salary + ? WHERE id = ?').bind(JSON.stringify(medals), R.reward, userId).run();
+      }
+    }
+  }
+  awardedChecked = prev;
+}
+
+// 내 정보 + 아직 게임 지갑에 안 넣은 메달 보상
+async function meInfo(env, me) {
+  const { results } = await env.DB.prepare('SELECT id, month, board, place, reward FROM awards WHERE user_id = ? AND claimed = 0').bind(me.id).all();
+  return ok({ user: publicUser(me, true), awards: results });
+}
+
+async function claim(env, me) {
+  await env.DB.prepare('UPDATE awards SET claimed = 1 WHERE user_id = ? AND claimed = 0').bind(me.id).run();
+  return ok({ done: true });
+}
+
+// 프로필에 메달 달기 (index: 내 메달 목록 번호, null 이면 떼기)
+async function setBadge(env, me, body) {
+  const medals = JSON.parse(me.medals || '[]');
+  const index = body.index;
+  if (index === null || index === undefined) {
+    await env.DB.prepare('UPDATE users SET badge = NULL WHERE id = ?').bind(me.id).run();
+    return ok({ badge: null });
+  }
+  const medal = medals[Math.floor(Number(index))];
+  if (!medal) return fail(400, '없는 메달이에요');
+  await env.DB.prepare('UPDATE users SET badge = ? WHERE id = ?').bind(JSON.stringify(medal), me.id).run();
+  return ok({ badge: medal });
 }
 
 // ---------- 출석·공지 보상 (서버 장부에도 넣는다) ----------
@@ -227,9 +317,10 @@ async function attend(env, me) {
   const today = koreaDay();
   if (me.last_attend === today) return ok({ granted: 0 });
   const amount = CONFIG.attendance.reward;
-  await env.DB.prepare('UPDATE users SET last_attend = ?, salary = salary + ?, updated_at = ? WHERE id = ? AND (last_attend IS NULL OR last_attend != ?)')
+  const res = await env.DB.prepare('UPDATE users SET last_attend = ?, salary = salary + ?, updated_at = ? WHERE id = ? AND (last_attend IS NULL OR last_attend != ?)')
     .bind(today, amount, now(), me.id, today)
     .run();
+  if (res.meta.changes) await addMonthly(env, me.id, { salary: amount }).run();
   return ok({ granted: amount });
 }
 
@@ -239,33 +330,50 @@ async function notice(env, me, body) {
   const res = await env.DB.prepare('INSERT OR IGNORE INTO notices (user_id, notice_id) VALUES (?, ?)').bind(me.id, id).run();
   if (!res.meta.changes) return ok({ granted: 0 });
   const amount = CONFIG.notice.reward;
-  await env.DB.prepare('UPDATE users SET salary = salary + ?, updated_at = ? WHERE id = ?').bind(amount, now(), me.id).run();
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET salary = salary + ?, updated_at = ? WHERE id = ?').bind(amount, now(), me.id),
+    addMonthly(env, me.id, { salary: amount }),
+  ]);
   return ok({ granted: amount });
 }
 
 // ---------- 랭킹·프로필·검색 ----------
 
-async function rank(env, url, me) {
-  const board = BOARDS[url.searchParams.get('board')] ? url.searchParams.get('board') : 'salary';
+// 랭킹 출처: period 'all'(전체 합계) | 'month'(이번 달) , board 'weekly'(이번 주 도전 층 업무 수)
+function rankSource(board, period) {
+  if (board === 'weekly') return { from: 'weekly w JOIN users u ON u.id = w.user_id', where: 'w.week = ?', key: weekKey(), value: 'w.tasks' };
   const col = BOARDS[board];
+  if (period === 'month') return { from: 'monthly m JOIN users u ON u.id = m.user_id', where: `m.month = ? AND m.${col} > 0`, key: monthKey(), value: `m.${col}` };
+  return { from: 'users u', where: '1 = 1', key: null, value: `u.${col}` };
+}
+
+async function rank(env, url, me) {
+  const raw = url.searchParams.get('board');
+  const board = raw === 'weekly' || BOARDS[raw] ? raw : 'salary';
+  const period = url.searchParams.get('period') === 'month' ? 'month' : 'all';
   const test = url.searchParams.get('test') === '1' ? 1 : 0;
   const limit = Math.max(1, Math.min(50, Number(url.searchParams.get('limit')) || 30));
-  const { results } = await env.DB.prepare(`SELECT * FROM users WHERE test = ? ORDER BY ${col} DESC, updated_at ASC LIMIT ?`).bind(test, limit).all();
+  const s = rankSource(board, period);
+  const args = (...rest) => (s.key ? [test, s.key, ...rest] : [test, ...rest]);
+  const base = `FROM ${s.from} WHERE u.test = ? AND ${s.where}`;
+  const { results } = await env.DB.prepare(`SELECT u.*, ${s.value} AS v ${base} ORDER BY v DESC, u.updated_at ASC LIMIT ?`).bind(...args(limit)).all();
   // 같은 값이면 같은 등수
   let place = 0;
   let prev = null;
   const list = results.map((u, i) => {
-    if (u[col] !== prev) place = i + 1;
-    prev = u[col];
-    return { place, ...publicUser(u) };
+    if (u.v !== prev) place = i + 1;
+    prev = u.v;
+    return { place, value: u.v, ...publicUser(u) };
   });
   let mine = null;
   if (me) {
-    const above = await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE test = ? AND ${col} > ?`).bind(me.test, me[col]).first();
-    mine = { place: above.n + 1, ...publicUser(me) };
+    const row = await env.DB.prepare(`SELECT ${s.value} AS v ${base} AND u.id = ?`).bind(...(s.key ? [me.test, s.key, me.id] : [me.test, me.id])).first();
+    const v = row?.v ?? 0;
+    const above = row ? await env.DB.prepare(`SELECT COUNT(*) AS n ${base} AND ${s.value} > ?`).bind(...(s.key ? [me.test, s.key, v] : [me.test, v])).first() : null;
+    mine = { place: row ? above.n + 1 : null, value: v, ...publicUser(me) };
   }
-  const total = await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE test = ?').bind(test).first();
-  return ok({ board, list, mine, total: total.n });
+  const total = await env.DB.prepare(`SELECT COUNT(*) AS n ${base}`).bind(...args()).first();
+  return ok({ board, period, list, mine, total: total.n, week: weekKey(), weeklyFloor: weeklyFloor(), month: monthKey() });
 }
 
 async function userPage(env, id) {
@@ -277,9 +385,10 @@ async function userPage(env, id) {
     const above = await env.DB.prepare(`SELECT COUNT(*) AS n FROM users WHERE test = ? AND ${col} > ?`).bind(u.test, u[col]).first();
     places[board] = above.n + 1;
   }
-  return ok({ user: publicUser(u), places });
+  const month = await env.DB.prepare('SELECT salary, welfare, xp FROM monthly WHERE user_id = ? AND month = ?').bind(id, monthKey()).first();
+  const weekly = await env.DB.prepare('SELECT floor, tasks, result FROM weekly WHERE user_id = ? AND week = ?').bind(id, weekKey()).first();
+  return ok({ user: publicUser(u), places, month: month ?? { salary: 0, welfare: 0, xp: 0 }, weekly });
 }
-
 async function search(env, url) {
   const q = nameKey(String(url.searchParams.get('q') ?? '').trim()).slice(0, 8);
   if (!q) return ok({ list: [] });

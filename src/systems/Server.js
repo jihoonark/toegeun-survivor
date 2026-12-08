@@ -97,10 +97,10 @@ export const server = {
   },
 
   // 판 끝: runIdPromise 는 runStart 가 돌려준 것
-  async runEnd(runIdPromise, { result, minutes, salary, welfare }) {
+  async runEnd(runIdPromise, { result, minutes, salary, welfare, tasks }) {
     const runId = await runIdPromise;
     if (!runId) return null;
-    return call('POST', '/run/end', { runId, result, minutes, salary, welfare });
+    return call('POST', '/run/end', { runId, result, minutes, salary, welfare, tasks });
   },
 
   async attend() {
@@ -113,8 +113,19 @@ export const server = {
     return call('POST', '/notice', { id });
   },
 
-  async rank(board) {
-    return call('GET', `/rank?board=${encodeURIComponent(board)}&limit=${CONFIG.rankPanel.rows}${TEST ? '&test=1' : ''}`);
+  // board: salary | welfare | level | weekly, period: month | all
+  async rank(board, period = 'month') {
+    return call('GET', `/rank?board=${encodeURIComponent(board)}&period=${period}&limit=${CONFIG.rankPanel.rows}${TEST ? '&test=1' : ''}`);
+  },
+
+  // 아직 게임 지갑에 안 넣은 메달 보상을 받았다고 서버에 알림
+  async claim() {
+    return call('POST', '/claim');
+  },
+
+  // 프로필에 메달 달기 (index: 내 메달 번호, null 이면 떼기)
+  async setBadge(index) {
+    return call('POST', '/badge', { index });
   },
 
   async search(q) {

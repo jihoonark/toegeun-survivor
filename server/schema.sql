@@ -47,3 +47,42 @@ CREATE TABLE IF NOT EXISTS notices (
   notice_id TEXT NOT NULL,
   PRIMARY KEY (user_id, notice_id)
 );
+
+-- 3단계 (12-08): 달별 기록(매달 1~3등 메달), 주간 도전 기록, 메달 보상, 서버 메모
+CREATE TABLE IF NOT EXISTS monthly (
+  user_id INTEGER NOT NULL,
+  month TEXT NOT NULL,                -- 한국 시각 "2026-12"
+  salary INTEGER NOT NULL DEFAULT 0,
+  welfare INTEGER NOT NULL DEFAULT 0,
+  xp INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, month)
+);
+CREATE INDEX IF NOT EXISTS monthly_month ON monthly (month);
+
+CREATE TABLE IF NOT EXISTS weekly (
+  user_id INTEGER NOT NULL,
+  week TEXT NOT NULL,                 -- 그 주 월요일 "2026-12-07"
+  floor INTEGER NOT NULL,
+  tasks INTEGER NOT NULL DEFAULT 0,   -- 도전 층에서 처리한 업무 수 최고 기록
+  result TEXT,
+  PRIMARY KEY (user_id, week)
+);
+CREATE INDEX IF NOT EXISTS weekly_week ON weekly (week, tasks DESC);
+
+CREATE TABLE IF NOT EXISTS awards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  month TEXT NOT NULL,
+  board TEXT NOT NULL,
+  place INTEGER NOT NULL,
+  test INTEGER NOT NULL DEFAULT 0,
+  reward INTEGER NOT NULL DEFAULT 0,
+  claimed INTEGER NOT NULL DEFAULT 0, -- 게임 지갑에 넣었으면 1
+  UNIQUE (test, month, board, place)
+);
+CREATE INDEX IF NOT EXISTS awards_user ON awards (user_id, claimed);
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
