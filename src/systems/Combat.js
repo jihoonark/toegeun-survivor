@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { WEAPONS, statsAt, maxLevelOf } from '../data/weapons.js';
 import Projectile from '../entities/Projectile.js';
+import { collection } from './Collection.js';
 
 // 자동 공격: 무기마다 쿨다운이 차면 사거리 안의 가장 가까운 적에게 던진다
 // 적 그룹에 들어가는 오브젝트는 active, x, y, takeDamage(amount, source)가 있어야 하고
@@ -14,6 +15,7 @@ import Projectile from '../entities/Projectile.js';
 //   'enemy-hit'     { enemy, damage, x, y, vx, vy, weapon }
 //   'weapon-added'     { weapon }          무기를 얻었을 때 (credit 알림, 무기 칸에서 쓴다)
 //   'weapon-upgraded'  { weapon, level }   무기 레벨이 올랐을 때
+//   'weapon-evolved'   { from, weapon, evolution }  진화했을 때 (data/evolutions.js)
 //
 // 무기 칸 하나 = { def(무기 데이터), level, stats(그 레벨의 수치), cooldownLeft }
 export default class Combat {
@@ -39,10 +41,31 @@ export default class Combat {
     if (slot) slot.bonus = bonus;
   }
 
+  // 이미 가진 무기인지 (진화한 무기는 원래 무기로도 센다)
+  owns(id) {
+    return this.weapons.some((s) => s.def.id === id || s.def.evolvedFrom === id);
+  }
+
   addWeapon(def) {
-    if (this.weapons.length >= CONFIG.weapons.slots || this.weapons.some((s) => s.def.id === def.id)) return;
+    if (this.weapons.length >= CONFIG.weapons.slots || this.owns(def.id)) return;
     this.weapons.push({ def, level: 1, stats: statsAt(def, 1), cooldownLeft: 0 });
+    collection.see('weapons', def.id);
     this.scene.events.emit('weapon-added', { weapon: def });
+  }
+
+  // 진화: 그 칸의 무기를 진화 무기로 바꾼다 (시작 무기 데미지 보너스는 그대로)
+  //   장면 이벤트 'weapon-evolved' { from, weapon, evolution }
+  evolveWeapon(evolution) {
+    const slot = this.weapons.find((s) => s.def.id === evolution.weapon);
+    if (!slot) return;
+    const from = slot.def;
+    slot.def = evolution.evolved;
+    slot.level = 1;
+    slot.stats = statsAt(slot.def, 1);
+    slot.cooldownLeft = 0;
+    collection.see('evolutions', evolution.id);
+    collection.see('weapons', slot.def.id);
+    this.scene.events.emit('weapon-evolved', { from, weapon: slot.def, evolution });
   }
 
   upgradeWeapon(id) {
@@ -71,7 +94,7 @@ export default class Combat {
     this.checkHits();
     const { attackSpeedMultiplier, damageMultiplier } = CONFIG.combat;
     for (const slot of this.weapons) {
-      slot.cooldownLeft -= delta * attackSpeedMultiplier;
+      slot.cooldownLeft -= delta * attackSpeedMultiplier * (this.player.attackSpeed ?? 1);
       if (slot.cooldownLeft > 0) continue;
 
       const w = slot.stats;

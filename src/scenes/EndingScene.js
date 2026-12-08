@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
-import { fitCamera } from '../systems/View.js';
+import { fitCamera, addHeroArt } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import { addButton } from '../systems/Button.js';
 import { HERO } from '../art/hero.js';
@@ -89,7 +89,9 @@ export default class EndingScene extends Phaser.Scene {
     layer.add(this.add.rectangle(0, height * 0.6, width, height * 0.4, 0x4a4058).setOrigin(0));
     // 회사 출입문 (왼쪽)
     layer.add(this.add.rectangle(40, height * 0.6, 70, 80, 0x7ec8e3, 0.6).setOrigin(0, 1).setStrokeStyle(3, 0x2a2e38));
-    const hero = this.add.sprite(70, height * 0.74, HERO.texture).setOrigin(0.5, HERO.footY / HERO.size).play('hero-walk-side');
+    // 시즌 2 만화풍 걷기 그림 (없으면 옛 도트)
+    const hero = addHeroArt(this, 70, height * 0.74, 'side', { walk: true })
+      ?? this.add.sprite(70, height * 0.74, HERO.texture).setOrigin(0.5, HERO.footY / HERO.size).play('hero-walk-side');
     layer.add(hero);
     this.tweens.add({ targets: hero, x: width * 0.62, duration: CONFIG.ending.sceneTime * 0.8 });
     this.text(layer, width / 2, height * 0.2, '18:00 칼퇴 성공', { size: CONFIG.ui.titleFontSize, color: CONFIG.colors.accent });

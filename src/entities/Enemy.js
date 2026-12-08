@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { HERO } from '../art/hero.js';
 import { ENEMY_ART, enemyTexture, enemyArtFit } from '../art/enemies.js';
 import { addText } from '../systems/Text.js';
+import { collection } from '../systems/Collection.js';
 
 // 풀에서 다시 꺼낼 때마다 새 번호를 준다. 같은 오브젝트라도 새로 나온 적은 다른 적으로 본다
 let nextSpawnId = 1;
@@ -24,6 +25,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
   spawn(def, x, y, boost = { hp: 1, speed: 1 }) {
     this.def = def;
     this.spawnId = nextSpawnId++;
+    collection.see('enemies', def.id); // 사내 도감: 만난 몬스터
     // fixedHp: 시간대 체력 배율을 받지 않는다 (13층 최종 보스처럼 나오는 시각이 정해진 몬스터)
     this.hp = Math.max(1, Math.round(def.hp * (def.fixedHp ? 1 : boost.hp)));
     this.maxHp = this.hp;
@@ -45,6 +47,8 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     this.lift = 0;
     // 전체 회신 폭탄에 맞았는지 (쪼개지지 않고 연출을 줄인다)
     this.bombed = false;
+    // 출입 통제 회오리에 감겨 도는 중 (주인공에게 닿아도 안 깎는다)
+    this.held = false;
 
     this.enableBody(true, x, y, true, true);
     this.body.setSize(def.bodyWidth, def.bodyHeight);

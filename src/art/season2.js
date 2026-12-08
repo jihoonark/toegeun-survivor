@@ -20,6 +20,9 @@ export const S2_IMAGES = [
   'stairs', 'icon-lock', 'icon-alert', 'npc-folder',
   // 시즌 2 새 무기 아이콘·필살기 컷인 (objects/cut_new_weapons.py)
   'proj-lanyard', 'proj-glasses', 'proj-slippers', 'cutin-hero',
+  // 진화 무기 아이콘·큰 그림, 짝 아이템 (evolve/cut.py)
+  ...['cold-brew', 'access-vortex', 'overtime-glasses', 'commute-jump'].flatMap((id) => [`proj-${id}`, `evo-${id}`]),
+  'item-tumbler', 'item-access-card',
   // 12층 콜센터 (floor12/cut12.py)
   'floor-12', 'desk-call', 'desk-ringing', 'target-board', 'coffee-station',
   'enemy-complaint', 'enemy-quote', 'enemy-quote-small',

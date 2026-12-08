@@ -76,6 +76,8 @@ export default class TitleScene extends Phaser.Scene {
     Object.keys(SHOPS).forEach((shopId, i) => {
       addButton(this, T.x, T.firstY + i * T.gap, SHOPS[shopId].name, () => this.openShop(shopId), T.button);
     });
+    // 가게 아래: 📖 사내 도감 (시즌 2, scenes/CodexScene.js)
+    addButton(this, T.x, T.firstY + Object.keys(SHOPS).length * T.gap, '📖 사내 도감', () => this.openCodex(), T.button);
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
       this.refreshWallet();
       this.refreshProfile();
@@ -88,8 +90,8 @@ export default class TitleScene extends Phaser.Scene {
     addButton(this, NB.x, NB.y + NB.height + 6, '🏆 랭킹', () => this.openRank(), NB);
     addText(this, NB.x + NB.width / 2, NB.y + (NB.height + 6) * 2, `🔥 이번 주 도전 ${weeklyFloor()}층`, { size: 10, color: colors.accent }).setOrigin(1, 0.5);
 
-    // 에셋 출처 표기 자리 (GAME_SPEC.md 5장). 구매 에셋을 쓰기 전까지는 임시 문구
-    addText(this, width / 2, height - ui.title.creditBottom, '임시 그래픽: 코드로 그린 도트', { size: ui.smallFontSize, color: colors.textDim });
+    // 그림 출처 표기 자리 (GAME_SPEC.md 5장). 시즌 2는 AI로 그린 만화풍 그림 (art_src/season2)
+    addText(this, width / 2, height - ui.title.creditBottom, '그림: AI로 그린 만화풍 그래픽', { size: ui.smallFontSize, color: colors.textDim });
 
     this.leaving = false;
     // 지금 누르고 있는 버튼과 손가락 (같은 손가락으로 같은 버튼에서 뗐을 때만 출발)
@@ -303,6 +305,14 @@ export default class TitleScene extends Phaser.Scene {
     this.sfx.play('ping');
     this.scene.pause();
     this.scene.launch('Rank', {});
+  }
+
+  openCodex() {
+    if (this.leaving) return;
+    this.pressing = null;
+    this.sfx.play('ping');
+    this.scene.pause();
+    this.scene.launch('Codex', { back: 'Title' });
   }
 
   launchNotice(data) {

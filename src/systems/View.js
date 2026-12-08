@@ -46,6 +46,27 @@ export function artOr(scene, name, fallback) {
   return s2(scene, name) ?? fallback;
 }
 
+// 고정 화면(결과·엔딩)에 세우는 만화풍 주인공. facing: down | up | side(오른쪽을 본다)
+// walk 면 걷기 그림을 넘기고, 아니면 그 방향으로 서 있는 그림 한 장 (entities/Player.js 와 같은 그림)
+// 시즌 2 그림이 없으면 null (부르는 쪽이 옛 도트를 쓴다)
+export function addHeroArt(scene, x, y, facing = 'down', { walk = false } = {}) {
+  const key = (frame) => s2(scene, `hero-walk-${facing}-${frame}`);
+  if (!key(3)) return null;
+  const image = scene.add.image(x, y, key(walk ? 0 : 3)).setOrigin(0.5, CONFIG.art.footOrigin).setScale(1 / RENDER);
+  if (walk) {
+    let frame = 0;
+    scene.time.addEvent({
+      delay: 1000 / CONFIG.art.walkFps,
+      loop: true,
+      callback: () => {
+        frame = (frame + 1) % 4;
+        image.setTexture(key(frame));
+      },
+    });
+  }
+  return image;
+}
+
 // 그림 배율: 시즌 2 그림은 render 배 크기로 만들어 두어서 1/render 로 줄여 쓴다
 export function artScale(key) {
   return typeof key === 'string' && key.startsWith('s2-') ? 1 / RENDER : 1;

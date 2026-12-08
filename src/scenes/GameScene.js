@@ -41,6 +41,7 @@ const GAME_EVENTS = [
   'meeting-door', 'meeting-stop',
   'shot-parried', 'elite-reflect', 'elite-returned', 'bomb-dropped', 'bomb-exploded',
   'benefit-collected', 'leave-used', 'phone-ring', 'phone-answered', 'phone-missed',
+  'weapon-evolved', 'evolution-hint',
 ];
 
 export default class GameScene extends Phaser.Scene {
@@ -153,7 +154,7 @@ export default class GameScene extends Phaser.Scene {
     this.hud.setTasks(0);
 
     this.physics.add.overlap(this.player, this.enemies, (_player, enemy) => {
-      if (this.ended || !enemy.active || enemy.flight) return;
+      if (this.ended || !enemy.active || enemy.flight || enemy.held) return;
       this.player.hurt(enemy.def.contactDamage);
     });
     this.events.on('player-hit', ({ mental }) => {
@@ -172,6 +173,14 @@ export default class GameScene extends Phaser.Scene {
     const refreshWeapons = () => this.hud.setWeapons(this.combat.weapons);
     this.events.on('weapon-added', refreshWeapons);
     this.events.on('weapon-upgraded', refreshWeapons);
+    // 진화 (data/evolutions.js): 무기 칸을 바꾸고 크게 알린다. 짝 아이템을 얻으면 힌트
+    this.events.on('weapon-evolved', ({ weapon }) => {
+      refreshWeapons();
+      this.hud.showWarning(`진화! ${weapon.name}`, CONFIG.colors.accent);
+    });
+    this.events.on('evolution-hint', ({ evolution, known }) => {
+      this.hud.showNotice(known ? `진화 조합: ${evolution.evolved.name} (무기 끝까지 + 이 아이템)` : `💡 ${evolution.hint}`);
+    });
     const refreshItems = () => this.hud.setItems(this.items.slots);
     this.events.on('item-added', refreshItems);
     this.events.on('item-upgraded', refreshItems);

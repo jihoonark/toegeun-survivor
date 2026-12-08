@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
-import { fitCamera } from '../systems/View.js';
+import { fitCamera, addHeroArt } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import { addButton } from '../systems/Button.js';
 import { formatClock } from '../systems/Hud.js';
@@ -64,8 +64,11 @@ export default class ResultScene extends Phaser.Scene {
     }
 
     // 주인공: 칼퇴면 정면, 야근이면 뒷모습으로 쓸쓸하게
-    const hero = this.add.sprite(width / 2, height * r.heroY, HERO.texture);
-    hero.setOrigin(0.5, HERO.footY / HERO.size).play(clear ? 'hero-walk-down' : 'hero-idle-up');
+    // 시즌 2 만화풍 그림 (없으면 옛 도트)
+    if (!addHeroArt(this, width / 2, height * r.heroY, clear ? 'down' : 'up', { walk: clear })) {
+      const hero = this.add.sprite(width / 2, height * r.heroY, HERO.texture);
+      hero.setOrigin(0.5, HERO.footY / HERO.size).play(clear ? 'hero-walk-down' : 'hero-idle-up');
+    }
 
     const by = height * r.buttonsY;
     const offset = (r.button.width + r.button.gap) / 2;

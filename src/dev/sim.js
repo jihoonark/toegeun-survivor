@@ -2,6 +2,10 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { shop } from '../systems/Shop.js';
 import { wallet } from '../systems/Wallet.js';
+import { EVOLUTIONS } from '../data/evolutions.js';
+import { getWeapon } from '../data/weapons.js';
+import { UPGRADES } from '../data/upgrades.js';
+import { getEnemy } from '../data/enemies.js';
 
 // 자동 시험 (개발 서버에서만). 브라우저 콘솔에서:
 //   await __sim.runMany({ floor: 15, bot: 'mover', runs: 6 })
@@ -361,6 +365,41 @@ export function installSim(game) {
   }
   const resume = () => game.loop.wake();
 
+  // 진화 시험: 15층에서 무기를 최대 레벨 + 짝 아이템으로 만들어 진화시키고, 둘레에 몬스터를 깔아 waitMs 뒤 멈춘다
+  //   await __sim.evolve('cold-brew', 600)   (도감 기록·랭킹 기록은 남기지 않는다)
+  async function evolve(id, waitMs = 600, enemy = 'meeting') {
+    const evo = EVOLUTIONS.find((e) => e.id === id);
+    game.scene.getScenes(true).forEach((s) => s.scene.key !== 'Game' && game.scene.stop(s.scene.key));
+    window.__simRunning = true;
+    game.scene.start('Game', { floor: 15 });
+    await new Promise((r) => setTimeout(r, 1500));
+    const s = game.scene.getScene('Game');
+    s.player.mental = s.player.maxMental = 999;
+    s.combat.weapons.length = 0;
+    s.combat.addWeapon(getWeapon(evo.weapon));
+    while (s.combat.weapons[0].level < 5) s.combat.upgradeWeapon(evo.weapon);
+    s.items.add(UPGRADES.find((u) => u.id === evo.item));
+    s.events.emit('xp-gained', { amount: s.promotion.need });
+    await new Promise((r) => setTimeout(r, 200));
+    const lu = game.scene.getScene('LevelUp');
+    lu.ready = true;
+    lu.choose(lu.choices[0]);
+    s.promotion.need = 1e9;
+    const slot = s.combat.weapons[0];
+    slot.cooldownLeft = 1e9;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      s.spawner.spawnAt(getEnemy(enemy), s.player.x + Math.cos(a) * 45, s.player.y + Math.sin(a) * 35);
+    }
+    await new Promise((r) => setTimeout(r, 100));
+    slot.cooldownLeft = 0;
+    if (slot.def.kind === 'stomp') s.jump.jump();
+    await new Promise((r) => setTimeout(r, waitMs));
+    s.scene.pause();
+    window.__simRunning = false;
+    return `${slot.def.id} 처리 ${s.tasksDone}`;
+  }
+
   // scene(): 지금 게임 장면 (브라우저 콘솔에서 상태 확인용)
-  window.__sim = { run, runMany, start, status, jump, stepUntil, resume, scene: () => game.scene.getScene('Game') };
+  window.__sim = { run, runMany, start, status, jump, stepUntil, resume, evolve, scene: () => game.scene.getScene('Game') };
 }

@@ -14,6 +14,10 @@ export default class WeaponMoves {
     this.player = combat.player;
     this.sweeps = [];
     this.beams = [];
+    // 진화 무기: 커피 파도, 회오리, 회전 레이저
+    this.waves = [];
+    this.vortexes = [];
+    this.spins = [];
     this.gfx = scene.add.graphics().setDepth(CONFIG.depth.flying - 2);
     // 빛 번짐 (WebGL 에서만, 휴대폰이 느리면 config 로 끈다)
     if (CONFIG.weaponMoves.glow && this.gfx.postFX) this.gfx.postFX.addGlow(0xffffff, 4, 0, false, 0.1, 10);
@@ -23,7 +27,191 @@ export default class WeaponMoves {
   trigger(w, damage) {
     if (w.kind === 'sweep') return this.sweep(w, damage);
     if (w.kind === 'beam') return this.beam(w, damage);
+    if (w.kind === 'wave') return this.wave(w, damage);
+    if (w.kind === 'vortex') return this.vortex(w, damage);
+    if (w.kind === 'spin-beam') return this.spinBeam(w, damage);
     return false;
+  }
+
+  // ── 진화 무기 (data/evolutions.js) ──
+
+  // 콜드브루 폭포: 화면 한쪽 끝에서 반대쪽 끝까지 커피 파도가 지나간다. 가장 가까운 적 쪽으로
+  wave(w, damage) {
+    const target = this.combat.nearestEnemy(w.range);
+    if (!target) return false;
+    const view = this.scene.cameras.main.worldView;
+    const dir = target.x >= this.player.x ? 1 : -1;
+    const from = dir > 0 ? view.x - w.width : view.right + w.width;
+    const to = dir > 0 ? view.right + w.width : view.x - w.width;
+    this.waves.push({ w, damage, dir, x: from, to, hit: new Set(), t: 0 });
+    this.scene.juice?.sfx.play('splash');
+    return true;
+  }
+
+  // 출입 통제 회오리: 둘레의 적을 끌어당겨 감아 돌리다가 한꺼번에 날린다 (보스·엘리트는 끌려오지 않고 맞기만)
+  vortex(w, damage) {
+    const p = this.player;
+    if (!this.combat.enemiesNear(p.x, p.y, w.trigger).length) return false;
+    const caught = this.combat.enemiesNear(p.x, p.y, w.pull).map((e) => ({
+      e,
+      id: e.spawnId,
+      heavy: Boolean(e.def.boss || e.def.elite),
+      a: Phaser.Math.Angle.Between(p.x, p.y, e.x, e.y),
+      d: Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y),
+    }));
+    // 사원증 카드 세 장이 소용돌이를 따라 돈다
+    const key = projectileTexture(this.scene, 'lanyard');
+    const cards = [0, 1, 2].map(() => {
+      const card = this.cards.find((c) => !c.visible) ?? this.cards[this.cards.push(this.scene.add.image(0, 0, key)) - 1];
+      return card.setTexture(key).setScale(artScale(key) * CONFIG.weaponMoves.sweepCardScale).setVisible(true).setDepth(CONFIG.depth.flying - 1);
+    });
+    this.vortexes.push({ w, damage, caught, t: 0, tickLeft: w.tick, spin: 0, cards });
+    this.scene.juice?.sfx.play('guard');
+    return true;
+  }
+
+  // 야근 각성 안경: 예고 뒤 count 갈래 빛줄기가 주인공 둘레를 한 바퀴 돈다
+  spinBeam(w, damage) {
+    const target = this.combat.nearestEnemy(w.trigger);
+    if (!target) return false;
+    const p = this.player;
+    const start = Phaser.Math.Angle.Between(p.x, p.y, target.x, target.y);
+    this.spins.push({ w, damage, start, dir: Math.random() < 0.5 ? -1 : 1, charge: w.charge, t: 0, prev: null, hit: new Set() });
+    return true;
+  }
+
+  updateEvolved(delta) {
+    const M = CONFIG.weaponMoves;
+    const p = this.player;
+    const g = this.gfx;
+    const view = this.scene.cameras.main.worldView;
+
+    // 커피 파도
+    this.waves = this.waves.filter((v) => {
+      const step = (v.w.speed * delta) / 1000;
+      const prev = v.x;
+      v.x += v.dir * step;
+      v.t += delta;
+      const lo = Math.min(prev, v.x) - v.w.width;
+      const hi = Math.max(prev, v.x);
+      for (const e of this.combat.enemies.getChildren()) {
+        if (!e.active || e.flight || v.hit.has(e.spawnId) || e.x < lo || e.x > hi) continue;
+        v.hit.add(e.spawnId);
+        this.combat.strike(e, v.damage, v.w, e.x - v.dir * 10, e.y);
+        if (e.active) e.knockback?.(v.dir, 0, v.w.knockback, M.sweepKnockTime);
+      }
+      // 파도 그림: 진한 커피 몸통 + 연한 앞물결 + 하얀 거품 줄
+      const back = v.x - v.dir * v.w.width;
+      const left = Math.min(back, v.x);
+      g.fillStyle(M.waveColor, 0.35).fillRect(left, view.y, v.w.width, view.height);
+      g.fillStyle(M.waveColor, 0.6).fillRect(v.dir > 0 ? v.x - v.w.width * 0.55 : v.x, view.y, v.w.width * 0.55, view.height);
+      g.fillStyle(M.waveLight, 0.7).fillRect(v.dir > 0 ? v.x - 10 : v.x, view.y, 10, view.height);
+      for (let y = view.y; y < view.bottom + M.waveFoam; y += M.waveFoam) {
+        const wob = Math.sin(y * 0.15 + v.t * 0.02) * 4;
+        const size = M.waveFoam * (0.5 + 0.25 * Math.sin(y * 0.4 + v.t * 0.03));
+        g.fillStyle(0xffffff, 0.9).fillCircle(v.x + wob, y, size);
+        // 앞으로 튀는 물방울
+        g.fillStyle(M.waveLight, 0.8).fillCircle(v.x + v.dir * (8 + 6 * Math.abs(Math.sin(y + v.t * 0.01))) + wob, y + 4, 2);
+      }
+      return v.dir > 0 ? v.x < v.to : v.x > v.to;
+    });
+
+    // 회오리
+    this.vortexes = this.vortexes.filter((v) => {
+      const w = v.w;
+      v.t += delta;
+      const total = w.pullTime + w.spinTime;
+      const k = Math.min(1, v.t / total);
+      v.spin += (delta / 1000) * M.vortexSpin * (0.4 + k);
+      // 끌어당겨 돌리기
+      for (const c of v.caught) {
+        const e = c.e;
+        if (!e.active || e.spawnId !== c.id || c.heavy) continue;
+        const pk = Math.min(1, v.t / w.pullTime);
+        const d = Phaser.Math.Linear(c.d, w.ring, pk * pk);
+        const a = c.a + v.spin;
+        e.body.reset(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.6);
+        e.stunLeft = Math.max(e.stunLeft, 60);
+        e.held = true; // 감겨 도는 동안은 주인공에게 닿아도 멘탈이 안 깎인다 (GameScene)
+      }
+      // 도는 동안 조금씩 깎는다
+      if (v.t > w.pullTime) {
+        v.tickLeft -= delta;
+        if (v.tickLeft <= 0) {
+          v.tickLeft += w.tick;
+          for (const c of v.caught) if (c.e.active && c.e.spawnId === c.id) this.combat.strike(c.e, w.tickDamage, w, p.x, p.y);
+        }
+      }
+      // 소용돌이 그림: 줄 색 호가 여러 겹 돈다
+      for (let i = 0; i < M.vortexArms; i++) {
+        const a0 = v.spin * 1.5 + (i / M.vortexArms) * Math.PI * 2;
+        const r = Phaser.Math.Linear(w.pull, w.ring, Math.min(1, v.t / w.pullTime)) * (0.6 + 0.4 * (i % 2));
+        g.lineStyle(M.sweepWidth * 0.6, M.lanyardColor, 0.7 * (1 - k * 0.5));
+        g.beginPath();
+        g.arc(p.x, p.y - M.sweepLift, r, a0, a0 + 1.6, false);
+        g.strokePath();
+      }
+      const cardR = Phaser.Math.Linear(w.pull, w.ring, Math.min(1, v.t / w.pullTime)) * 0.85;
+      v.cards.forEach((card, i) => {
+        const a = v.spin * 1.5 + (i / v.cards.length) * Math.PI * 2;
+        card.setPosition(p.x + Math.cos(a) * cardR, p.y - M.sweepLift + Math.sin(a) * cardR * 0.6).setRotation(a + Math.PI / 2);
+      });
+      if (k < 1) return true;
+      v.cards.forEach((card) => card.setVisible(false));
+      // 한꺼번에 날린다
+      for (const c of v.caught) {
+        if (!c.e.active || c.e.spawnId !== c.id) continue;
+        c.e.held = false;
+        this.combat.strike(c.e, v.damage, w, p.x, p.y);
+        if (c.e.active) {
+          c.e.stunLeft = 0;
+          c.e.knockback?.(c.e.x - p.x, c.e.y - p.y, w.knockback, M.sweepKnockTime * 1.5);
+        }
+      }
+      this.scene.juice?.shake(CONFIG.jump.landShake);
+      this.scene.juice?.sfx.play('kill');
+      return false;
+    });
+
+    // 회전 레이저
+    const eyeY = p.y - M.eyeHeight;
+    this.spins = this.spins.filter((s) => {
+      const w = s.w;
+      if (s.charge > 0) {
+        s.charge -= delta;
+        const pulse = 1 - Math.max(0, s.charge) / w.charge;
+        g.fillStyle(M.spinColor, 0.5 + 0.5 * pulse).fillCircle(p.x, eyeY, 2 + 4 * pulse);
+        g.lineStyle(1, M.spinColor, 0.3 + 0.4 * pulse).strokeCircle(p.x, eyeY, w.range * pulse);
+        return true;
+      }
+      s.t += delta;
+      const k = Math.min(1, s.t / w.spinTime);
+      const base = s.start + s.dir * Math.PI * 2 * k;
+      const prev = s.prev ?? base;
+      s.prev = base;
+      for (let i = 0; i < w.count; i++) {
+        const off = (i / w.count) * Math.PI * 2;
+        const a = base + off;
+        for (const e of this.combat.enemiesNear(p.x, eyeY, w.range)) {
+          const key = `${e.spawnId}:${i}`;
+          if (s.hit.has(key)) continue;
+          const aim = e.getAimPoint ? e.getAimPoint() : e;
+          if (passed(prev + off, a, Phaser.Math.Angle.Between(p.x, eyeY, aim.x, aim.y), s.dir)) {
+            s.hit.add(key);
+            this.combat.strike(e, s.damage, w, p.x, eyeY);
+          }
+        }
+        const ex = p.x + Math.cos(a) * w.range;
+        const ey = eyeY + Math.sin(a) * w.range;
+        g.lineStyle(w.width + 2, M.spinColor, 0.5).lineBetween(p.x, eyeY, ex, ey);
+        g.lineStyle(Math.max(1, w.width * 0.4), 0xffffff, 0.95).lineBetween(p.x, eyeY, ex, ey);
+      }
+      if (k >= 1) {
+        this.scene.juice?.sfx.play('staple');
+        return false;
+      }
+      return true;
+    });
   }
 
   sweep(w, damage) {
@@ -123,6 +311,7 @@ export default class WeaponMoves {
       }
       return b.left > 0;
     });
+    this.updateEvolved(delta);
   }
 
   fire(b, x, y) {

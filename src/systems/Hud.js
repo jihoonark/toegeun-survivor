@@ -129,7 +129,7 @@ export default class Hud {
         return;
       }
       this.setIcon(view.icon, projectileTexture(this.scene, slot.def.projectile), scale).setAlpha(1);
-      view.level.setText(String(slot.level));
+      view.level.setText(slot.def.evolution ? '★' : String(slot.level)); // 진화 무기는 별
     });
   }
 

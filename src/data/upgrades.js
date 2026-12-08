@@ -11,6 +11,8 @@
 //                  moveSpeed: 이동 속도 증가 비율 (0.1 = +10%)
 //                  maxMental: 최대 멘탈 증가
 //                  heal:      얻는 순간 멘탈 회복
+//                  attackSpeed: 모든 무기 쿨다운이 빨리 차는 비율 (0.08 = +8%)
+//                  xpGain:    결재 서류(경험치) 더 받는 비율 (0.1 = +10%)
 //   maxLevel     최대 레벨 (없으면 config items.maxLevel)
 //   levelDesc    강화 카드에 보이는 설명
 //   fallback     true 면 칸에 들어가지 않는 일회용 카드
@@ -20,6 +22,8 @@ const VIEWER_DRINKS = {
   nickname: '@minseonan9716',
   // 원문 그대로 보관한다 (상품 이름이 들어 있어 화면에는 닉네임만 쓴다)
   comment: '자양강장제(바카스?), 레드불, 비타민, 우루사? ㅋㅋㅋ',
+  // 도감에 보이는 댓글 (상품 이름만 가린다)
+  screenComment: '자양강장제(○○○?), ○○○, 비타민, ○○○? ㅋㅋㅋ',
 };
 
 export const UPGRADES = [
@@ -42,6 +46,27 @@ export const UPGRADES = [
     maxLevel: 3,
     levelDesc: '최대 멘탈 +1 더',
     credit: VIEWER_DRINKS,
+  },
+  // ── 진화 짝 아이템 (data/evolutions.js) ──
+  {
+    id: 'tumbler',
+    name: '텀블러',
+    icon: 'tumbler',
+    description: '모든 무기 공격 속도 +8%',
+    effect: { attackSpeed: 0.08 },
+    maxLevel: 3,
+    levelDesc: '공격 속도 +8% 더',
+    credit: null,
+  },
+  {
+    id: 'access-card',
+    name: '출입 카드',
+    icon: 'access-card',
+    description: '결재 서류(경험치) +10%',
+    effect: { xpGain: 0.1 },
+    maxLevel: 3,
+    levelDesc: '결재 서류 +10% 더',
+    credit: null,
   },
   {
     id: 'pantry-coffee',

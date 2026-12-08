@@ -1,4 +1,5 @@
 import { CONFIG } from '../config.js';
+import { collection } from './Collection.js';
 
 // 아이템 칸 (무기 칸 아래 4칸). 아이템은 공격하지 않고 주인공 능력치를 올린다
 // 효과는 레벨마다 쌓인다 (자양강장제 Lv2 = 이동 속도 +20%)
@@ -25,6 +26,7 @@ export default class Items {
     if (this.has(def.id) || this.slots.length >= CONFIG.items.slots) return;
     this.slots.push({ def, level: 1 });
     this.applyOnce(def);
+    collection.see('items', def.id);
     this.scene.events.emit('item-added', { item: def });
   }
 
@@ -48,5 +50,7 @@ export default class Items {
     if (e.moveSpeed) p.speedMultiplier += e.moveSpeed;
     if (e.maxMental) p.raiseMaxMental(e.maxMental);
     if (e.heal) p.heal(e.heal);
+    if (e.attackSpeed) p.attackSpeed = (p.attackSpeed ?? 1) + e.attackSpeed;
+    if (e.xpGain) p.xpGain = (p.xpGain ?? 1) + e.xpGain;
   }
 }

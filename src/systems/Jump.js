@@ -38,8 +38,17 @@ export default class Jump {
     const slot = this.slot();
     if (!slot || this.air > 0 || this.cooldown > 0 || this.scene.ended || this.player.frozen) return;
     this.stats = slot.stats;
-    this.air = slot.stats.airTime;
     this.cooldown = slot.stats.cooldown;
+    // 진화 "출근길 3연속 점프": 착지한 뒤 chain-1 번 더 작게 뛰고, 충격파가 갈수록 커진다
+    this.chainLeft = (slot.stats.chain ?? 1) - 1;
+    this.grow = 1;
+    this.hop(slot.stats.airTime, slot.stats.height);
+  }
+
+  hop(airTime, height) {
+    this.air = airTime;
+    this.airTotal = airTime;
+    this.hopHeight = height;
     this.player.airborne = true;
     this.scene.juice?.sfx.play('pickup');
   }
@@ -50,8 +59,8 @@ export default class Jump {
     if (this.button) this.button.circle.setAlpha(this.cooldown > 0 || this.air > 0 ? 0.45 : 1);
     if (this.air > 0) {
       this.air -= delta;
-      const k = 1 - Math.max(0, this.air) / this.stats.airTime;
-      this.player.jumpLift = Math.sin(Math.PI * k) * this.stats.height;
+      const k = 1 - Math.max(0, this.air) / this.airTotal;
+      this.player.jumpLift = Math.sin(Math.PI * k) * this.hopHeight;
       if (this.air <= 0) this.land();
     }
     // 충격파 고리
@@ -71,13 +80,19 @@ export default class Jump {
     p.airborne = false;
     const w = this.stats;
     const damage = w.damage * CONFIG.combat.damageMultiplier;
-    for (const e of this.combat.enemiesNear(p.x, p.y, w.radius)) {
+    const radius = w.radius * this.grow;
+    for (const e of this.combat.enemiesNear(p.x, p.y, radius)) {
       this.combat.strike(e, damage, w, p.x, p.y);
       if (e.active) e.knockback?.(e.x - p.x, e.y - p.y, CONFIG.weaponMoves.sweepKnockback, CONFIG.weaponMoves.sweepKnockTime);
     }
-    this.rings.push({ x: p.x, y: p.y, r: w.radius, t: 0 });
+    this.rings.push({ x: p.x, y: p.y, r: radius, t: 0 });
     this.scene.juice?.shake(CONFIG.jump.landShake);
     this.scene.juice?.paper.explode(8, p.x, p.y);
     this.scene.juice?.sfx.play('kill');
+    if (this.chainLeft > 0 && !this.scene.ended) {
+      this.chainLeft--;
+      this.grow *= w.chainGrow ?? 1;
+      this.hop(w.chainAir, w.chainHeight);
+    }
   }
 }

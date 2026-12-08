@@ -32,6 +32,16 @@ export const CONFIG = {
     eyeHeight: 30,
     beamColor: 0xff4a4a,
     beamShake: { duration: 90, intensity: 0.004 },
+    // 진화 무기 (data/evolutions.js)
+    // 콜드브루 폭포: 파도 몸통·앞물결 색, 거품 알 간격(px)
+    waveColor: 0x5a3418,
+    waveLight: 0xc08a50,
+    waveFoam: 10,
+    // 출입 통제 회오리: 도는 빠르기(라디안/초), 소용돌이 호 개수
+    vortexSpin: 9,
+    vortexArms: 6,
+    // 야근 각성 안경: 빛 색
+    spinColor: 0xc05aff,
   },
 
   // 점프 (systems/Jump.js): 점프 슬리퍼가 있을 때만. 착지 충격파 고리 색·두께·퍼지는 시간(ms), 화면 흔들림
@@ -343,6 +353,22 @@ export const CONFIG = {
     iconScale: 3,
     // 아이템 아이콘은 무기 투사체 그림보다 커서 덜 키운다
     itemIconScale: 2.5,
+    // "진화!" 화면 (data/evolutions.js): 무기·아이템이 가운데로 모여 번쩍 → 진화 무기
+    evolve: {
+      pairY: 0.42,
+      pairGap: 60,
+      mergeDelay: 650,
+      mergeTime: 380,
+      iconScale: 3,
+      bigScale: 5,
+      raysRadius: 46,
+      raysSpin: 6000,
+      nameY: 0.68,
+      descY: 0.77,
+      hintY: 0.9,
+      comboY: 0.27,
+      color: '#ffd23f',
+    },
   },
 
   // 무기별 수치는 src/data/weapons.js, 여기는 전체 배율
@@ -462,6 +488,14 @@ export const CONFIG = {
 
   // 진행 상황 저장 (systems/Progress.js): 클리어한 층을 이 브라우저에 기억하는 이름
   progress: { storageKey: 'toegeun-progress' },
+  // 사내 도감 기록 (systems/Collection.js)
+  collection: { storageKey: 'toegeun-collection' },
+  // 사내 도감 화면 (scenes/CodexScene.js). 칸은 가운데 좌표, 설명 칸은 왼쪽 위 좌표
+  codexPanel: {
+    titleY: 30, tabY: 52, tab: { width: 88, height: 18 }, tabGap: 4,
+    gridX: 66, gridY: 86, cell: 34, cellGap: 4, columns: 5,
+    detailX: 246, detailWidth: 186, detailHeight: 172, imageSize: 44,
+  },
 
   // 내 프로필 (시즌 2, systems/Profile.js): 닉네임·근속 레벨·출석·본 공지를 이 브라우저에 기억하는 이름
   profile: {
@@ -529,8 +563,8 @@ export const CONFIG = {
     subtitleY: 0.3,
     statsY: 0.38,
     statsGap: 17,
-    heroY: 0.8,
-    buttonsY: 0.86,
+    heroY: 0.845,
+    buttonsY: 0.905,
     button: { width: 110, height: 26, gap: 16 },
   },
 
