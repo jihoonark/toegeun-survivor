@@ -68,6 +68,16 @@ export const wallet = {
     return kept;
   },
 
+  // 출석·공지 보상처럼 판 밖에서 받는 돈 (번 돈 합계에도 더한다)
+  grant(key, amount) {
+    const data = load();
+    const value = Math.max(0, Math.floor(Number(amount) || 0));
+    data.balance[key] += value;
+    data.earned[key] += value;
+    save();
+    return value;
+  },
+
   // 가게에서 쓰기 (모자라면 false)
   spend(key, amount) {
     const data = load();

@@ -39,13 +39,14 @@ export const ELITES = [
     motion: { cast: 0, fire: 1, idle: [2] },
     skill: {
       type: 'lasso',
-      first: 2500,
-      every: 5200,
-      telegraph: 900,
+      // 12-08 사람 요청 "던지는 시간이 오래 걸린다" → 첫 기술 2.5→2초, 간격 5.2→4초, 준비 0.9→0.6초, 예고 원 26→34
+      first: 2000,
+      every: 4000,
+      telegraph: 600,
       lines: ['잠깐만요, 연결해 드릴게요~', '끊지 마세요!', '아직 상담 안 끝났어요', '통화 대기 중이세요~'],
       // 주인공이 range(px) 안에 있을 때만. 예고 원 반지름 radius(px)
       range: 200,
-      radius: 26,
+      radius: 34,
       color: 0x3f8fe0,
       // 원 안에 있으면 pull(px) 만큼 pullTime(ms) 동안 끌려가고 hold(ms) 동안 제자리, damage 만큼 멘탈
       // (처음엔 멘탈 1·0.9초였는데 시험 봇이 콜센터 팀장에게 가장 많이 맞음 → 끌려가는 것만 벌칙으로)

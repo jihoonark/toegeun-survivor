@@ -11,6 +11,9 @@ import { addButton } from '../systems/Button.js';
 import { wallet } from '../systems/Wallet.js';
 import { WALLETS, formatAmount } from '../data/benefits.js';
 import { SHOPS } from '../data/shop.js';
+import { profile } from '../systems/Profile.js';
+import { openNameDialog } from '../systems/NameDialog.js';
+import { UPDATES } from '../data/updates.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -71,7 +74,15 @@ export default class TitleScene extends Phaser.Scene {
     Object.keys(SHOPS).forEach((shopId, i) => {
       addButton(this, T.x, T.firstY + i * T.gap, SHOPS[shopId].name, () => this.openShop(shopId), T.button);
     });
-    this.events.on(Phaser.Scenes.Events.RESUME, () => this.refreshWallet());
+    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+      this.refreshWallet();
+      this.refreshProfile();
+    });
+
+    // 왼쪽 위: 내 프로필 칸 (닉네임 ✎, 근속 레벨, 출석), 오른쪽 위: 📢 공지 (시즌 2, 12-08)
+    this.addProfileCard();
+    const NB = CONFIG.profile.noticeButton;
+    addButton(this, NB.x, NB.y, '📢 공지', () => this.openNotice(this.pickNotice(), true), NB);
 
     // 에셋 출처 표기 자리 (GAME_SPEC.md 5장). 구매 에셋을 쓰기 전까지는 임시 문구
     addText(this, width / 2, height - ui.title.creditBottom, '임시 그래픽: 코드로 그린 도트', { size: ui.smallFontSize, color: colors.textDim });
@@ -90,6 +101,118 @@ export default class TitleScene extends Phaser.Scene {
     const go = (e) => !e.repeat && this.depart(this.selected);
     keys?.on('keydown-ENTER', go);
     keys?.on('keydown-SPACE', go);
+
+    // 들어오자마자 차례로: 처음이면 닉네임 → 오늘 첫 방문이면 출석 도장 → 안 본 업데이트 공지 (오래된 것부터)
+    this.popups = [];
+    if (!profile.name()) this.popups.push(() => this.editName(true));
+    const checked = profile.checkIn();
+    if (checked) {
+      const A = CONFIG.attendance;
+      wallet.grant(A.wallet, A.reward);
+      this.refreshWallet();
+      this.refreshProfile();
+      this.popups.push(() => this.showAttendance(checked));
+    }
+    UPDATES.filter((u) => !profile.noticeSeen(u.id)).reverse().forEach((u) => this.popups.push(() => this.openNotice(u, true)));
+    this.time.delayedCall(250, () => this.nextPopup());
+  }
+
+  nextPopup() {
+    if (this.leaving) return;
+    const next = this.popups?.shift();
+    next?.();
+  }
+
+  // 팝업을 닫으면 다음 팝업
+  afterPopup() {
+    this.refreshWallet();
+    this.refreshProfile();
+    this.time.delayedCall(200, () => this.nextPopup());
+  }
+
+  addProfileCard() {
+    const C = CONFIG.profile.card;
+    const { ui, colors } = CONFIG;
+    this.nameText = addText(this, C.x, C.nameY, '', { size: ui.smallFontSize, origin: 0 }).setOrigin(0, 0.5);
+    this.nameText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.editName(false));
+    this.levelText = addText(this, C.x, C.levelY, '', { size: ui.smallFontSize, color: colors.accent }).setOrigin(0, 0.5);
+    this.levelBar = this.add.graphics();
+    this.attendText = addText(this, C.x, C.attendY, '', { size: 10, color: colors.textDim }).setOrigin(0, 0.5);
+    this.refreshProfile();
+  }
+
+  refreshProfile() {
+    if (!this.nameText) return;
+    const C = CONFIG.profile.card;
+    const name = profile.name();
+    this.nameText.setText(name ? `👤 ${name} ✎` : '👤 이름 없음 ✎');
+    const lv = profile.level();
+    this.levelText.setText(`⭐ 근속 Lv ${lv.level}  ${lv.xp}/${lv.need}`);
+    this.levelBar.clear();
+    this.levelBar.fillStyle(0x3a3048).fillRect(C.x, C.barY, C.barWidth, C.barHeight);
+    this.levelBar.fillStyle(0xffd23f).fillRect(C.x, C.barY, Math.round((C.barWidth * lv.xp) / lv.need), C.barHeight);
+    this.levelBar.lineStyle(1, 0x1a1420).strokeRect(C.x, C.barY, C.barWidth, C.barHeight);
+    const a = profile.attendance();
+    this.attendText.setText(`📅 출석 연속 ${a.streak}일 · 이달 ${a.monthCount}일`);
+  }
+
+  // 닉네임 입력 창 (웹 입력란). first 면 꼭 정해야 닫힌다
+  async editName(first) {
+    if (this.leaving || this.naming) return;
+    this.naming = true;
+    this.pressing = null;
+    this.scene.pause();
+    const name = await openNameDialog({ current: profile.name(), first });
+    if (name) profile.setName(name);
+    this.naming = false;
+    this.scene.resume();
+    if (first) this.afterPopup();
+  }
+
+  showAttendance(checked) {
+    const A = CONFIG.attendance;
+    this.launchNotice({
+      header: '출석 체크',
+      pages: [{
+        title: '📅 오늘도 출근 완료!',
+        lines: [
+          `출석 보상 💵 +${formatAmount(A.wallet, A.reward)}`,
+          `연속 출석 ${checked.streak}일 · 이번 달 ${checked.monthCount}일`,
+        ],
+      }],
+      stamp: { days: checked.days, today: new Date() },
+      doneLabel: '확인',
+      onDone: () => this.afterPopup(),
+    });
+  }
+
+  // 📢 버튼: 안 본 공지 중 가장 오래된 것, 다 봤으면 가장 최근 공지
+  pickNotice() {
+    return [...UPDATES].reverse().find((u) => !profile.noticeSeen(u.id)) ?? UPDATES[0];
+  }
+
+  openNotice(update, closable) {
+    if (!update) return;
+    const N = CONFIG.notice;
+    const fresh = !profile.noticeSeen(update.id);
+    this.launchNotice({
+      header: `📢 ${update.date} 업데이트 · ${update.title}`,
+      pages: update.pages,
+      doneLabel: fresh ? `${formatAmount(N.wallet, N.reward)} 받기` : '다 봤어요',
+      closable,
+      onDone: (finished) => {
+        if (finished && profile.markNoticeSeen(update.id)) wallet.grant(N.wallet, N.reward);
+        this.afterPopup();
+      },
+    });
+  }
+
+  launchNotice(data) {
+    if (this.leaving) return;
+    this.pressing = null;
+    this.sfx.play('ping');
+    this.scene.pause();
+    this.scene.launch('Notice', data);
   }
 
   refreshWallet() {

@@ -463,6 +463,41 @@ export const CONFIG = {
   // 진행 상황 저장 (systems/Progress.js): 클리어한 층을 이 브라우저에 기억하는 이름
   progress: { storageKey: 'toegeun-progress' },
 
+  // 내 프로필 (시즌 2, systems/Profile.js): 닉네임·근속 레벨·출석·본 공지를 이 브라우저에 기억하는 이름
+  profile: {
+    storageKey: 'toegeun-profile',
+    // 닉네임: 글자 수, 쓸 수 있는 글자(한글·영어·숫자·띄어쓰기), 못 쓰는 낱말(소문자, 띄어쓰기 없이 비교)
+    name: {
+      min: 2,
+      max: 8,
+      allowed: /^[가-힣a-zA-Z0-9 ]+$/,
+      banned: ['시발', '씨발', 'ㅅㅂ', '병신', '개새', '좆', '존나', '지랄', '미친', '닥쳐', '꺼져', '섹스', 'fuck', 'shit', 'sex', '관리자', '운영자', 'admin'],
+    },
+    // 엘리베이터 왼쪽 위 프로필 칸 (px)
+    card: { x: 10, nameY: 14, levelY: 32, barY: 44, barWidth: 110, barHeight: 5, attendY: 60 },
+    // 오른쪽 위 공지 버튼
+    noticeButton: { x: 440, y: 18, width: 64, height: 20 },
+  },
+
+  // 근속 레벨 (systems/Profile.js): 층을 클리어하면 경험치. 레벨 n→n+1 에 firstNeed + needStep×(n-1)
+  level: {
+    firstNeed: 100,
+    needStep: 50,
+    // 클리어 경험치: 첫 층 clearXp, 층이 하나 내려갈 때마다 clearStep 더. 야근이면 overtimeXp
+    clearXp: 100,
+    clearStep: 20,
+    overtimeXp: 0,
+  },
+
+  // 출석 체크: 하루 한 번 엘리베이터에 처음 들어오면 연봉
+  attendance: { reward: 2000, wallet: 'salary' },
+
+  // 업데이트 공지 (data/updates.js): 끝까지 보면 연봉, 공지마다 한 번
+  notice: { reward: 2000, wallet: 'salary' },
+
+  // 엘리베이터 위에 뜨는 알림 판 (scenes/NoticeScene.js, px)
+  noticePanel: { x: 40, y: 16, width: 400, height: 238, titleY: 40, pageY: 22, bodyY: 64, bodyWrap: 360, buttonY: 232, button: { width: 116, height: 24 }, buttonGap: 10 },
+
   // 결과 화면
   result: {
     // 게임이 끝나고 결과 화면으로 넘어가기까지(ms)
@@ -471,10 +506,10 @@ export const CONFIG = {
     inputDelay: 700,
     // 화면 높이에 대한 비율
     titleY: 0.2,
-    subtitleY: 0.33,
-    statsY: 0.42,
-    statsGap: 15,
-    heroY: 0.72,
+    subtitleY: 0.3,
+    statsY: 0.38,
+    statsGap: 17,
+    heroY: 0.8,
     buttonsY: 0.86,
     button: { width: 110, height: 26, gap: 16 },
   },

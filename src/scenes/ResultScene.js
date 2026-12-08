@@ -7,7 +7,8 @@ import { formatClock } from '../systems/Hud.js';
 import { HERO } from '../art/hero.js';
 import { music } from '../systems/Music.js';
 import { progress } from '../systems/Progress.js';
-import { getFloor } from '../data/floors.js';
+import { getFloor, FLOORS } from '../data/floors.js';
+import { profile } from '../systems/Profile.js';
 import { WALLETS, formatAmount } from '../data/benefits.js';
 import { wallet } from '../systems/Wallet.js';
 
@@ -49,6 +50,17 @@ export default class ResultScene extends Phaser.Scene {
       addText(this, width / 2, statsY + r.statsGap * 2, `가져간 혜택 ${got}${half}`, { color: colors.accent });
       const total = wallet.balance();
       addText(this, width / 2, statsY + r.statsGap * 3, `지갑 ${keys.map((k) => `${WALLETS[k].name} ${formatAmount(k, total[k])}`).join(' · ')}`, { size: ui.smallFontSize, color: colors.textDim });
+    }
+
+    // 근속 경험치 (시즌 2, 12-08): 칼퇴하면 층마다 정해진 만큼, 아래층일수록 많이
+    const L = CONFIG.level;
+    const xp = clear ? L.clearXp + L.clearStep * Math.max(0, FLOORS.findIndex((f) => f.id === floor)) : L.overtimeXp;
+    if (xp > 0) {
+      const { after, before } = profile.addXp(xp);
+      const up = after.level > before.level;
+      const line = `⭐ 근속 경험치 +${xp}${up ? ` · 레벨 업! Lv ${after.level}` : ` · Lv ${after.level} (${after.xp}/${after.need})`}`;
+      const t = addText(this, width / 2, statsY + r.statsGap * 4, line, { size: ui.smallFontSize, color: up ? colors.accent : colors.text });
+      if (up) this.tweens.add({ targets: t, scale: 1.25, duration: 220, yoyo: true, repeat: 2 });
     }
 
     // 주인공: 칼퇴면 정면, 야근이면 뒷모습으로 쓸쓸하게

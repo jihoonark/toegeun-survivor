@@ -7,6 +7,7 @@ import ResultScene from './scenes/ResultScene.js';
 import ShopScene from './scenes/ShopScene.js';
 import EndingScene from './scenes/EndingScene.js';
 import LevelUpScene from './scenes/LevelUpScene.js';
+import NoticeScene from './scenes/NoticeScene.js';
 import Fullscreen from './systems/Fullscreen.js';
 import SoundToggle from './systems/SoundToggle.js';
 
@@ -57,7 +58,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 0 } },
   },
-  scene: [BootScene, TitleScene, GameScene, LevelUpScene, ResultScene, ShopScene, EndingScene],
+  scene: [BootScene, TitleScene, GameScene, LevelUpScene, ResultScene, ShopScene, EndingScene, NoticeScene],
 });
 
 let lastLayout = '';
