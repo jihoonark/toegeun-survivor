@@ -489,6 +489,16 @@ export const CONFIG = {
     overtimeXp: 0,
   },
 
+  // 랭킹 서버 (server 폴더, systems/Server.js). 기기 열쇠·사원증 코드를 이 브라우저에 기억하는 이름, 기다리는 시간(ms)
+  server: {
+    url: 'https://toegeun-rank.shalif.workers.dev',
+    storageKey: 'toegeun-account',
+    timeout: 8000,
+  },
+
+  // 랭킹 판 (scenes/RankScene.js, px)
+  rankPanel: { rows: 10, rowGap: 15, listY: 76, placeX: 70, nameX: 100, valueX: 400, tabY: 50, tab: { width: 96, height: 20 }, tabGap: 8, mineY: 228 },
+
   // 출석 체크: 하루 한 번 엘리베이터에 처음 들어오면 연봉
   attendance: { reward: 2000, wallet: 'salary' },
 

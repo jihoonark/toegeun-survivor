@@ -192,6 +192,7 @@ export function installSim(game) {
   async function run({ floor, bot = 'mover', tune, maxFrames = 60 * 60 * 12 } = {}) {
     for (const s of game.scene.getScenes(true)) if (s.scene.key !== 'Game') s.scene.stop();
     game.loop.sleep();
+    window.__simRunning = true; // 빨리 감은 판은 랭킹 서버에 안 보낸다 (systems/Server.js)
     game.scene.start('Game', { floor });
     let t = simStart();
     let scene = null;
@@ -292,8 +293,11 @@ export function installSim(game) {
   // 여러 조합을 차례로: __sim.start([{ floor: 15, bot: 'idle', runs: 3 }, { floor: 15, runs: 6 }])
   function start(list) {
     status.length = 0;
+    // 봇이 도는 동안은 랭킹 서버에 기록을 보내지 않는다 (systems/Server.js)
+    window.__simRunning = true;
     (async () => {
       for (const opts of list) await runMany(opts);
+      window.__simRunning = false;
     })();
     return status;
   }
@@ -303,6 +307,7 @@ export function installSim(game) {
   async function jump({ floor, minutes, bot = 'mover', tune, keepBot = false } = {}) {
     for (const s of game.scene.getScenes(true)) if (s.scene.key !== 'Game') s.scene.stop();
     game.loop.sleep();
+    window.__simRunning = true; // 빨리 감은 판은 랭킹 서버에 안 보낸다 (systems/Server.js)
     game.scene.start('Game', { floor });
     let t = simStart();
     let scene = null;
@@ -332,6 +337,7 @@ export function installSim(game) {
     scene.juice.frozenUntil = 0;
     scene.juice.lastHitStop = -Infinity;
     game.loop.wake();
+    window.__simRunning = false;
     return scene.shiftMinutes();
   }
 

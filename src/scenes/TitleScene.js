@@ -14,6 +14,7 @@ import { SHOPS } from '../data/shop.js';
 import { profile } from '../systems/Profile.js';
 import { openNameDialog } from '../systems/NameDialog.js';
 import { UPDATES } from '../data/updates.js';
+import { server } from '../systems/Server.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -83,6 +84,7 @@ export default class TitleScene extends Phaser.Scene {
     this.addProfileCard();
     const NB = CONFIG.profile.noticeButton;
     addButton(this, NB.x, NB.y, '📢 공지', () => this.openNotice(this.pickNotice(), true), NB);
+    addButton(this, NB.x, NB.y + NB.height + 6, '🏆 랭킹', () => this.openRank(), NB);
 
     // 에셋 출처 표기 자리 (GAME_SPEC.md 5장). 구매 에셋을 쓰기 전까지는 임시 문구
     addText(this, width / 2, height - ui.title.creditBottom, '임시 그래픽: 코드로 그린 도트', { size: ui.smallFontSize, color: colors.textDim });
@@ -115,6 +117,7 @@ export default class TitleScene extends Phaser.Scene {
     }
     UPDATES.filter((u) => !profile.noticeSeen(u.id)).reverse().forEach((u) => this.popups.push(() => this.openNotice(u, true)));
     this.time.delayedCall(250, () => this.nextPopup());
+    this.syncServer();
   }
 
   nextPopup() {
@@ -157,16 +160,60 @@ export default class TitleScene extends Phaser.Scene {
   }
 
   // 닉네임 입력 창 (웹 입력란). first 면 꼭 정해야 닫힌다
-  async editName(first) {
+  // 랭킹 서버에 등록·변경한다. 처음 등록할 때 인터넷이 안 되면 이 기기에만 저장하고 다음에 다시 등록한다
+  async editName(first, message = '') {
     if (this.leaving || this.naming) return;
     this.naming = true;
     this.pressing = null;
     this.scene.pause();
-    const name = await openNameDialog({ current: profile.name(), first });
-    if (name) profile.setName(name);
+    await openNameDialog({
+      current: profile.name(),
+      first,
+      message,
+      code: server.code(),
+      submit: async (name) => {
+        if (server.registered()) {
+          const res = await server.rename(name);
+          if (res.error) return res.error;
+        } else {
+          const res = await server.register(name);
+          if (res.error && !res.offline) return res.error;
+          if (!res.error) this.syncBonuses();
+        }
+        profile.setName(name);
+        return null;
+      },
+      recover: async (code) => {
+        const res = await server.recover(code);
+        if (res.error) return res.error;
+        profile.setName(res.user.name);
+        this.syncBonuses();
+        return null;
+      },
+    });
     this.naming = false;
     this.scene.resume();
     if (first) this.afterPopup();
+  }
+
+  // 랭킹 서버와 맞추기: 이름만 있고 서버 등록이 안 됐으면 등록, 출석·다 본 공지 보상도 서버 장부에 (서버가 중복은 거른다)
+  async syncServer() {
+    if (!profile.name()) return;
+    if (!server.registered()) {
+      const res = await server.register(profile.name());
+      if (res.status === 409 || res.status === 400) {
+        this.popups.unshift(() => this.editName(true, `${res.error} 다른 닉네임을 정해 주세요`));
+        if (!this.scene.isPaused()) this.nextPopup();
+        return;
+      }
+      if (res.error) return;
+    }
+    this.syncBonuses();
+  }
+
+  syncBonuses() {
+    if (profile.attendance().today) server.attend();
+    for (const u of UPDATES) if (profile.noticeSeen(u.id)) server.notice(u.id);
   }
 
   showAttendance(checked) {
@@ -201,10 +248,21 @@ export default class TitleScene extends Phaser.Scene {
       doneLabel: fresh ? `${formatAmount(N.wallet, N.reward)} 받기` : '다 봤어요',
       closable,
       onDone: (finished) => {
-        if (finished && profile.markNoticeSeen(update.id)) wallet.grant(N.wallet, N.reward);
+        if (finished && profile.markNoticeSeen(update.id)) {
+          wallet.grant(N.wallet, N.reward);
+          server.notice(update.id);
+        }
         this.afterPopup();
       },
     });
+  }
+
+  openRank() {
+    if (this.leaving) return;
+    this.pressing = null;
+    this.sfx.play('ping');
+    this.scene.pause();
+    this.scene.launch('Rank', {});
   }
 
   launchNotice(data) {

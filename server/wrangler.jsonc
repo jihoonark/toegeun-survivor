@@ -1,0 +1,13 @@
+// 퇴근 서바이버 랭킹 서버 (클라우드플레어 워커스 + D1). 올리기: server 폴더에서 npx wrangler deploy
+{
+  "name": "toegeun-rank",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "toegeun-rank",
+      "database_id": "23972fc6-5fda-4dee-add5-bb6171e7edbc"
+    }
+  ]
+}

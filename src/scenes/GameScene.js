@@ -26,6 +26,7 @@ import Takedowns from '../systems/Takedowns.js';
 import Bombs from '../systems/Bombs.js';
 import Benefits from '../systems/Benefits.js';
 import { wallet } from '../systems/Wallet.js';
+import { server } from '../systems/Server.js';
 import { shop } from '../systems/Shop.js';
 import FloorRules from '../systems/FloorRules.js';
 import { OFFICE_TEXTURES, floorTexture } from '../art/office.js';
@@ -50,6 +51,8 @@ export default class GameScene extends Phaser.Scene {
   // data.floor: 층 번호 (엘리베이터에서 고른 층). 없으면 첫 층
   create(data) {
     this.floor = getFloor(data?.floor ?? FLOORS[0].id);
+    // 랭킹 서버 출발 도장 (등록 안 했거나 인터넷이 안 되면 null, 게임은 그대로)
+    this.serverRun = server.runStart(this.floor.id);
     // 시즌 2: 본 카메라 render 배 확대 + 화면에 붙은 것(HUD)은 UI 카메라 (systems/View.js)
     setupGameCameras(this);
     this.buildOffice();
@@ -252,6 +255,8 @@ export default class GameScene extends Phaser.Scene {
     const summary = { result, floor: this.floor.id, tasks: this.tasksDone, minutes: this.shiftMinutes(), rank: this.promotion.rank };
     // 회사 혜택 정산: 칼퇴면 다, 야근이면 절반 (config benefits.keepOnOvertime)
     summary.benefits = { run: { ...this.benefits.run }, kept: wallet.settle(this.benefits.run, result === 'clear', this.bossesDown) };
+    // 랭킹 서버에 이번 판 기록 (가져간 돈 기준). 서버가 시간·금액을 검사해 장부에 넣는다
+    server.runEnd(this.serverRun, { result, minutes: summary.minutes, ...summary.benefits.kept });
     this.events.emit('shift-end', summary);
 
     // 그 자리에서 결과를 크게 한 번 보여 주고 결과 화면으로 넘어간다
