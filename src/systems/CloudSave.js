@@ -135,6 +135,20 @@ export const cloudSave = {
     return true;
   },
 
+  // 로그아웃: 마지막으로 올린 뒤 이 브라우저의 게임 기록을 지운다 (다음 사람 계정에 섞이지 않게)
+  // 올리기에 실패하면 지우지 않고 이유를 돌려준다
+  async clearAfterUpload() {
+    const res = await this.upload(true);
+    if (res?.error) return res.error;
+    try {
+      for (const key of Object.values(KEYS)) localStorage.removeItem(key);
+    } catch {
+      // 저장소가 막혀 있으면 지울 것도 없다
+    }
+    lastSent = null;
+    return null;
+  },
+
   // 창을 닫거나 다른 앱으로 갈 때도 올린다 (한 번만 건다)
   watch() {
     if (typeof document === 'undefined' || this.watching) return;

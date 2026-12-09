@@ -13,6 +13,7 @@ import { WALLETS, formatAmount } from '../data/benefits.js';
 import { SHOPS } from '../data/shop.js';
 import { profile } from '../systems/Profile.js';
 import { openNameDialog } from '../systems/NameDialog.js';
+import { openAccountDialog } from '../systems/AccountDialog.js';
 import { UPDATES } from '../data/updates.js';
 import { server } from '../systems/Server.js';
 import { cloudSave } from '../systems/CloudSave.js';
@@ -110,9 +111,9 @@ export default class TitleScene extends Phaser.Scene {
     keys?.on('keydown-ENTER', go);
     keys?.on('keydown-SPACE', go);
 
-    // 들어오자마자 차례로: 처음이면 닉네임 → 오늘 첫 방문이면 출석 도장 → 안 본 업데이트 공지 (오래된 것부터)
+    // 들어오자마자 차례로: 로그인 안 했으면 가입·로그인 → 오늘 첫 방문이면 출석 도장 → 안 본 업데이트 공지 (오래된 것부터)
     this.popups = [];
-    if (!profile.name()) this.popups.push(() => this.editName(true));
+    if (!server.registered()) this.popups.push(() => this.openAccount(profile.name() ? 'login' : 'signup'));
     const checked = profile.checkIn();
     if (checked) {
       const A = CONFIG.attendance;
@@ -150,7 +151,8 @@ export default class TitleScene extends Phaser.Scene {
     const C = CONFIG.profile.card;
     const { ui, colors } = CONFIG;
     this.nameText = addText(this, C.x, C.nameY, '', { size: ui.smallFontSize, origin: 0 }).setOrigin(0, 0.5);
-    this.nameText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.editName(false));
+    // 로그인 안 했으면 가입·로그인 창, 했으면 닉네임 바꾸기 (이메일·로그아웃)
+    this.nameText.setInteractive({ useHandCursor: true }).on('pointerup', () => (server.registered() ? this.editName(false) : this.openAccount('signup')));
     this.levelText = addText(this, C.x, C.levelY, '', { size: ui.smallFontSize, color: colors.accent }).setOrigin(0, 0.5);
     // 레벨 줄을 누르면 내 프로필 (메달 달기)
     this.levelText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openMyProfile());
@@ -164,7 +166,7 @@ export default class TitleScene extends Phaser.Scene {
     if (!this.nameText) return;
     const C = CONFIG.profile.card;
     const name = profile.name();
-    this.nameText.setText(name ? `👤 ${name} ✎` : '👤 이름 없음 ✎');
+    this.nameText.setText(!server.registered() ? '👤 가입 / 로그인 ✎' : `👤 ${name || '이름 없음'} ✎`);
     const lv = profile.level();
     this.levelText.setText(`⭐ 근속 Lv ${lv.level}  ${lv.xp}/${lv.need}`);
     this.levelBar.clear();
@@ -175,73 +177,105 @@ export default class TitleScene extends Phaser.Scene {
     this.attendText.setText(`📅 출석 연속 ${a.streak}일 · 이달 ${a.monthCount}일`);
     // 이어하기 저장 상태 (systems/CloudSave.js). 등록 전이면 이 브라우저에만 남는다
     const cloud = !server.registered()
-      ? '☁️ 등록하면 서버에 저장'
+      ? '☁️ 가입하면 계정에 저장'
       : ({ saved: '☁️ 서버에 저장됨', saving: '☁️ 저장 중…', offline: '☁️ 인터넷 연결되면 저장', moved: '☁️ 다른 기기로 옮겨짐' }[cloudSave.state()] ?? '☁️ 서버 저장 켜짐');
     this.cloudText.setText(cloud);
   }
 
-  // 닉네임 입력 창 (웹 입력란). first 면 꼭 정해야 닫힌다
-  // 랭킹 서버에 등록·변경한다. 처음 등록할 때 인터넷이 안 되면 이 기기에만 저장하고 다음에 다시 등록한다
-  async editName(first, message = '') {
+  // 닉네임 바꾸기 창 (로그인한 뒤). 아래에 로그인한 이메일과 로그아웃
+  async editName() {
     if (this.leaving || this.naming) return;
     this.naming = true;
     this.pressing = null;
     this.scene.pause();
+    let reload = false;
     await openNameDialog({
       current: profile.name(),
-      first,
-      message,
-      code: server.code(),
+      email: server.email(),
       submit: async (name) => {
-        if (server.registered()) {
-          const res = await server.rename(name);
-          if (res.error) return res.error;
-        } else {
-          const res = await server.register(name);
-          if (res.error && !res.offline) return res.error;
-          if (!res.error) this.syncBonuses();
-        }
+        const res = await server.rename(name);
+        if (res.error) return res.error;
         profile.setName(name);
         return null;
       },
-      recover: async (code) => {
-        const res = await server.recover(code);
-        if (res.error) return res.error;
-        profile.setName(res.user.name);
-        // 서버에 둔 깬 층·지갑·강화·도감을 받아 이 기기 것과 합친다. 바뀌었으면 창을 닫은 뒤 화면을 새로 연다
-        this.reloadAfterName = await cloudSave.pull(res.user.name);
-        this.syncBonuses();
+      // 로그아웃: 마지막 기록을 올리고 이 브라우저의 기록을 지운 뒤 처음 화면으로
+      logout: async () => {
+        const problem = await cloudSave.clearAfterUpload();
+        if (problem) return `${problem} (기록을 못 올려서 로그아웃하지 않았어요)`;
+        await server.logout();
+        server.forget();
+        reload = true;
         return null;
       },
     });
     this.naming = false;
-    if (this.reloadAfterName) {
+    if (reload) {
       window.location.reload();
       return;
     }
     this.scene.resume();
-    if (first) this.afterPopup();
-    this.saveToCloud();
+    this.refreshProfile();
   }
 
-  // 랭킹 서버와 맞추기: 이름만 있고 서버 등록이 안 됐으면 등록, 출석·다 본 공지 보상도 서버 장부에 (서버가 중복은 거른다)
+  // 이메일 가입·로그인 창 (12-10, systems/AccountDialog.js)
+  //   attach: 닉네임만 등록한 예전 기기 → 그 사원에 이메일을 붙인다 (기록 그대로)
+  //   로그인하면 계정에 저장된 기록을 받아 이 브라우저 것과 합치고 화면을 새로 연다
+  async openAccount(mode = 'signup', { attach = false, message = '' } = {}) {
+    if (this.leaving || this.naming) return;
+    this.naming = true;
+    this.pressing = null;
+    this.scene.pause();
+    let reload = false;
+    await openAccountDialog({
+      mode,
+      attach,
+      message,
+      name: profile.name(),
+      signup: async (data) => {
+        const res = await server.signup(data);
+        if (res.error) return res.error;
+        profile.setName(res.user.name);
+        this.syncBonuses();
+        await cloudSave.upload(true); // 이 브라우저 기록을 새 계정에
+        return null;
+      },
+      login: async (data) => {
+        const res = await server.login(data);
+        if (res.error) return res.error;
+        reload = await cloudSave.pull(res.user.name);
+        if (!reload) {
+          profile.setName(res.user.name);
+          await cloudSave.upload(true);
+        }
+        return null;
+      },
+    });
+    this.naming = false;
+    if (reload) {
+      window.location.reload();
+      return;
+    }
+    this.scene.resume();
+    this.afterPopup();
+  }
+
+  // 랭킹 서버와 맞추기: 출석·다 본 공지 보상도 서버 장부에 (서버가 중복은 거른다)
+  // 서버에 이 기기 열쇠가 없으면(서버 기록을 지웠다) 열쇠를 버리고 가입·로그인을 묻는다
+  // 닉네임만 등록한 예전 기기면 이메일을 붙이자고 한 번 묻는다
   async syncServer() {
-    if (!profile.name()) return;
-    // 서버에 이 기기 열쇠가 없으면(서버 사원 기록을 지웠다) 열쇠를 버리고 아래에서 같은 닉네임으로 다시 등록한다
-    // (사원증 코드로 다른 기기에 옮긴 경우도 401 이지만, 그때는 같은 닉네임이 서버에 있어 409 → 새 닉네임을 묻는다)
-    if (server.registered()) {
-      const me = await server.me();
-      if (me.status === 401) server.forget();
+    if (!server.registered()) return;
+    const me = await server.me();
+    if (me.status === 401) {
+      server.forget();
+      this.refreshProfile();
+      this.popups.unshift(() => this.openAccount('signup', { message: '다시 가입하거나 로그인해 주세요' }));
+      if (!this.scene.isPaused()) this.nextPopup();
+      return;
     }
-    if (!server.registered()) {
-      const res = await server.register(profile.name());
-      if (res.status === 409 || res.status === 400) {
-        this.popups.unshift(() => this.editName(true, `${res.error} 다른 닉네임을 정해 주세요`));
-        if (!this.scene.isPaused()) this.nextPopup();
-        return;
-      }
-      if (res.error) return;
-    }
+    if (me.user && !me.user.email) {
+      this.popups.unshift(() => this.openAccount('signup', { attach: true }));
+      if (!this.scene.isPaused()) this.nextPopup();
+    } else if (me.user?.email) server.rememberEmail(me.user.email);
     this.syncBonuses();
     this.saveToCloud();
   }
@@ -280,7 +314,7 @@ export default class TitleScene extends Phaser.Scene {
 
   // 내 프로필 (등록했을 때만)
   openMyProfile() {
-    if (this.leaving || !server.registered()) return this.editName(false);
+    if (this.leaving || !server.registered()) return this.openAccount('signup');
     this.pressing = null;
     this.sfx.play('ping');
     this.scene.pause();

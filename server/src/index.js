@@ -70,6 +70,8 @@ async function route(request, env) {
   if (request.method === 'GET' && path === '/') return ok({ name: '퇴근 서바이버 랭킹 서버', week: weekKey(), weeklyFloor: weeklyFloor() });
   if (request.method === 'POST' && path === '/register') return register(env, body);
   if (request.method === 'POST' && path === '/recover') return recover(env, body);
+  if (request.method === 'POST' && path === '/signup') return signup(env, body, await auth(env, request));
+  if (request.method === 'POST' && path === '/login') return login(env, body);
   if (request.method === 'GET' && path === '/rank') return rank(env, url, await auth(env, request));
   if (request.method === 'GET' && path === '/search') return search(env, url);
   if (request.method === 'GET' && path.startsWith('/user/')) return userPage(env, Number(path.slice(6)));
@@ -85,6 +87,7 @@ async function route(request, env) {
   if (request.method === 'POST' && path === '/run/end') return runEnd(env, me, body);
   if (request.method === 'POST' && path === '/attend') return attend(env, me);
   if (request.method === 'POST' && path === '/notice') return notice(env, me, body);
+  if (request.method === 'POST' && path === '/logout') return logout(env, request);
   if (request.method === 'GET' && path === '/save') return loadSave(env, me);
   if (request.method === 'POST' && path === '/save') return storeSave(env, me, body);
   return fail(404, '없는 주소');
@@ -148,11 +151,98 @@ function koreaDay(ms = now()) {
   return new Date(ms + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }
 
-async function auth(env, request) {
+const bearer = (request) => {
   const header = request.headers.get('Authorization') ?? '';
-  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+};
+
+// 기기 열쇠로 사원 찾기: 이메일 로그인 열쇠(sessions) 먼저, 없으면 예전 닉네임 등록 열쇠(users.token_hash)
+async function auth(env, request) {
+  const token = bearer(request);
   if (!token) return null;
-  return env.DB.prepare('SELECT * FROM users WHERE token_hash = ?').bind(await sha(token)).first();
+  const hash = await sha(token);
+  const viaSession = await env.DB.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(hash).first();
+  return viaSession ?? env.DB.prepare('SELECT * FROM users WHERE token_hash = ?').bind(hash).first();
+}
+
+// ---------- 이메일 계정 (12-10) ----------
+// 비밀번호는 PBKDF2(SHA-256, 10만 번) 해시와 소금만 저장한다. 비밀번호 찾기는 없다 (메일 보내는 곳이 없다)
+// 5번 연속 틀리면 5분 잠근다
+const ACCOUNT = { pwMin: 6, pwMax: 64, emailMax: 80, iterations: 100000, maxFails: 5, lockMs: 5 * 60 * 1000 };
+const emailKey = (email) => String(email ?? '').trim().toLowerCase();
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function pbkdf2(password, saltHex) {
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ACCOUNT.iterations }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function checkAccount(email, password) {
+  if (!EMAIL_RE.test(email) || email.length > ACCOUNT.emailMax) return '이메일 주소를 확인해 주세요';
+  if (typeof password !== 'string' || password.length < ACCOUNT.pwMin) return `비밀번호는 ${ACCOUNT.pwMin}글자 이상이에요`;
+  if (password.length > ACCOUNT.pwMax) return '비밀번호가 너무 길어요';
+  return null;
+}
+
+async function newSession(env, userId) {
+  const token = randomToken();
+  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, created_at) VALUES (?, ?, ?)').bind(await sha(token), userId, now()).run();
+  return token;
+}
+
+// 가입. 이미 닉네임으로 등록한 기기(열쇠가 있고 이메일이 없는 사원)면 그 사원에 이메일을 붙인다 → 기록이 그대로 이어진다
+async function signup(env, body, me) {
+  const email = emailKey(body.email);
+  const password = body.password;
+  const problem = checkAccount(email, password);
+  if (problem) return fail(400, problem);
+  const taken = await env.DB.prepare('SELECT id FROM users WHERE email_key = ?').bind(email).first();
+  if (taken) return fail(409, '이미 가입한 이메일이에요. 로그인해 주세요');
+  const salt = randomToken().slice(0, 32);
+  const hash = await pbkdf2(password, salt);
+  const t = now();
+  let user;
+  if (me && !me.email_key) {
+    await env.DB.prepare('UPDATE users SET email_key = ?, pw_hash = ?, pw_salt = ?, updated_at = ? WHERE id = ?').bind(email, hash, salt, t, me.id).run();
+    user = { ...me, email_key: email };
+  } else {
+    const name = String(body.name ?? '').trim();
+    const nameProblem = checkName(name);
+    if (nameProblem) return fail(400, nameProblem);
+    const nameTaken = await env.DB.prepare('SELECT id FROM users WHERE name_key = ?').bind(nameKey(name)).first();
+    if (nameTaken) return fail(409, '이미 있는 닉네임이에요');
+    user = await env.DB.prepare(
+      'INSERT INTO users (name, name_key, token_hash, code_hash, test, email_key, pw_hash, pw_salt, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
+    )
+      .bind(name, nameKey(name), await sha(randomToken()), await sha(normalizeCode(randomCode())), body.test ? 1 : 0, email, hash, salt, t, t)
+      .first();
+  }
+  const token = await newSession(env, user.id);
+  return ok({ token, user: publicUser(user, true) });
+}
+
+async function login(env, body) {
+  const email = emailKey(body.email);
+  const password = String(body.password ?? '');
+  const user = await env.DB.prepare('SELECT * FROM users WHERE email_key = ?').bind(email).first();
+  if (!user?.pw_hash) return fail(401, '이메일이나 비밀번호가 맞지 않아요');
+  if (user.locked_until > now()) return fail(429, '여러 번 틀려서 5분 동안 잠겼어요');
+  if ((await pbkdf2(password, user.pw_salt)) !== user.pw_hash) {
+    const fails = user.fails + 1;
+    const lock = fails >= ACCOUNT.maxFails ? now() + ACCOUNT.lockMs : 0;
+    await env.DB.prepare('UPDATE users SET fails = ?, locked_until = ? WHERE id = ?').bind(lock ? 0 : fails, lock, user.id).run();
+    return fail(401, lock ? '여러 번 틀려서 5분 동안 잠겼어요' : '이메일이나 비밀번호가 맞지 않아요');
+  }
+  await env.DB.prepare('UPDATE users SET fails = 0, locked_until = 0 WHERE id = ?').bind(user.id).run();
+  const token = await newSession(env, user.id);
+  return ok({ token, user: publicUser(user, true) });
+}
+
+async function logout(env, request) {
+  await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha(bearer(request))).run();
+  return ok({});
 }
 
 // 다른 사람이 볼 수 있는 값만
@@ -169,7 +259,10 @@ function publicUser(u, mine = false) {
     medals: JSON.parse(u.medals || '[]'),
     badge: u.badge ? JSON.parse(u.badge) : null,
   };
-  if (mine) out.attendedToday = u.last_attend === koreaDay();
+  if (mine) {
+    out.attendedToday = u.last_attend === koreaDay();
+    out.email = u.email_key ?? null;
+  }
   return out;
 }
 

@@ -13,7 +13,7 @@ function load() {
   if (memory) return memory;
   try {
     const saved = JSON.parse(localStorage.getItem(CONFIG.server.storageKey));
-    memory = saved?.token ? { id: saved.id, token: saved.token, code: saved.code ?? '' } : {};
+    memory = saved?.token ? { id: saved.id, token: saved.token, code: saved.code ?? '', email: saved.email ?? '' } : {};
   } catch {
     memory = {};
   }
@@ -67,9 +67,38 @@ export const server = {
     return load().id ?? null;
   },
 
-  // 서버에 없는 사원(서버 기록을 지웠을 때)의 기기 열쇠를 버린다 → 다시 등록할 수 있다
+  // 이메일 계정으로 로그인했으면 그 이메일 (닉네임만 등록한 예전 기기면 '')
+  email() {
+    return load().email ?? '';
+  },
+
+  // 서버에 없는 사원(서버 기록을 지웠을 때)의 기기 열쇠를 버린다 → 다시 가입·로그인할 수 있다
   forget() {
     save({});
+  },
+
+  // 이메일 가입 (12-10). 닉네임으로 등록한 기기면 서버가 그 사원에 이메일을 붙인다
+  async signup({ email, password, name }) {
+    const res = await call('POST', '/signup', { email, password, name, test: TEST ? 1 : 0 });
+    if (!res.error) save({ id: res.user.id, token: res.token, code: '', email: res.user.email });
+    return res;
+  },
+
+  async login({ email, password }) {
+    const res = await call('POST', '/login', { email, password });
+    if (!res.error) save({ id: res.user.id, token: res.token, code: '', email: res.user.email });
+    return res;
+  },
+
+  async logout() {
+    const res = await call('POST', '/logout');
+    if (!res.error) save({});
+    return res;
+  },
+
+  // 내 정보를 받아 이메일을 맞춰 둔다 (다른 기기에서 가입했을 수도 있다)
+  rememberEmail(email) {
+    if (load().token && email && load().email !== email) save({ ...load(), email });
   },
 
   async register(name) {

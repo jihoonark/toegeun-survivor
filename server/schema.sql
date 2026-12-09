@@ -1,5 +1,6 @@
 -- 퇴근 서바이버 랭킹 서버 표 (D1). 처음 한 번: npx wrangler d1 execute toegeun-rank --remote --file schema.sql
--- 비밀번호·이메일은 받지 않는다. 기기 열쇠(token)와 사원증 코드(code)는 원문이 아니라 해시만 저장한다
+-- 기기 열쇠(token)와 사원증 코드(code)는 원문이 아니라 해시만 저장한다
+-- 12-10부터 이메일+비밀번호 계정: 비밀번호는 PBKDF2 해시와 소금만 저장한다 (원문 없음)
 
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -94,3 +95,13 @@ CREATE TABLE IF NOT EXISTS saves (
   data TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- 12-10 이메일 계정 (이미 있는 표에는 아래 ALTER 를 한 번만 실행: migrate_2026-12-10.sql)
+-- users 에 email_key(소문자 이메일, 겹치면 안 됨)·pw_hash·pw_salt·fails(연속 틀린 수)·locked_until 을 더한다
+-- sessions: 로그인한 기기마다 열쇠 하나 (여러 기기에서 동시에 로그인)
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);

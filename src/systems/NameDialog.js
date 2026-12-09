@@ -6,16 +6,16 @@ import { checkName } from './Profile.js';
 //   submit(name): 서버에 등록·변경. 문제가 있으면 이유 글, 괜찮으면 null
 //   recover(code): 사원증 코드로 이어 받기 (처음 등록 창에만). 문제가 있으면 이유 글, 괜찮으면 null
 //   code: 내 사원증 코드 (닉네임 바꾸기 창 아래에 보여 준다)
-const FONT = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+export const FONT = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
 
-function el(tag, style, text) {
+export function el(tag, style, text) {
   const node = document.createElement(tag);
   Object.assign(node.style, style);
   if (text !== undefined) node.textContent = text;
   return node;
 }
 
-function button(label, primary) {
+export function button(label, primary) {
   const b = el('button', {
     fontFamily: FONT,
     fontSize: '16px',
@@ -31,7 +31,8 @@ function button(label, primary) {
   return b;
 }
 
-export function openNameDialog({ current = '', first = false, submit, recover, code = '', message = '' } = {}) {
+//   email·logout(12-10): 로그인한 이메일과 로그아웃 (닉네임 바꾸기 창 아래). logout() 은 문제가 있으면 이유 글
+export function openNameDialog({ current = '', first = false, submit, recover, code = '', message = '', email = '', logout } = {}) {
   return new Promise((resolve) => {
     let mode = 'name'; // 'name' | 'code'
     const overlay = el('div', {
@@ -104,7 +105,24 @@ export function openNameDialog({ current = '', first = false, submit, recover, c
           switcher.textContent = '다른 기기에서 하던 기록이 있어요 (사원증 코드)';
           foot.append(switcher);
         }
-        if (!first && code) {
+        if (!first && (email || logout)) {
+          foot.append(el('div', {}, email ? `📧 ${email} 로 로그인됨` : '📧 이메일 계정 없음'));
+          if (logout) {
+            const out = el('a', { color: '#7ec8e3', cursor: 'pointer', textDecoration: 'underline' }, '로그아웃');
+            out.addEventListener('click', async () => {
+              if (busy) return;
+              busy = true;
+              error.style.color = '#b8b0c8';
+              error.textContent = '기록 올리는 중…';
+              const problem = await logout();
+              busy = false;
+              error.style.color = '#ff7a7a';
+              if (problem) error.textContent = problem;
+              else finish(true);
+            });
+            foot.append(out);
+          }
+        } else if (!first && code) {
           foot.append(el('div', {}, `🪪 내 사원증 코드: ${code}`), el('div', { fontSize: '12px' }, '휴대폰을 바꿀 때 이 코드를 입력하면 기록이 이어져요. 남에게 알려 주지 마세요'));
         }
       } else {
