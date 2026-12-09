@@ -274,6 +274,9 @@ export const CONFIG = {
     // 시즌 2 12층
     'target-board': { width: 22, height: 8 },
     'coffee-station': { width: 18, height: 8 },
+    // 시즌 2 11층
+    'graph-board': { width: 30, height: 8 },
+    'sales-whiteboard': { width: 30, height: 8 },
   },
 
   player: {
@@ -488,6 +491,9 @@ export const CONFIG = {
 
   // 진행 상황 저장 (systems/Progress.js): 클리어한 층을 이 브라우저에 기억하는 이름
   progress: { storageKey: 'toegeun-progress' },
+  // 11층 실적 막대 (층 규칙 salesTarget): 시계 아래 막대 위치·크기, 목표선 자리(막대 길이 비율), 글자 위치, 알림 글자 내리는 만큼
+  sales: { y: 30, width: 130, height: 6, targetAt: 0.8, labelY: 42, toastShift: 22 },
+
   // 사내 도감 기록 (systems/Collection.js)
   collection: { storageKey: 'toegeun-collection' },
   // 사내 도감 화면 (scenes/CodexScene.js). 칸은 가운데 좌표, 설명 칸은 왼쪽 위 좌표
@@ -598,6 +604,8 @@ export const CONFIG = {
     stunTint: 0x8f9ab8,
     // 화난 몬스터(팀장) 몸 색
     rageTint: 0xff8a8a,
+    // 돌진 몬스터(실적 그래프)가 솟으며 예고할 때 색
+    dashTint: 0xffe08a,
     stunMark: { offsetX: 5, angle: -25 },
   },
 

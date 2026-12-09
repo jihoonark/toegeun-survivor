@@ -29,12 +29,55 @@
 //                    rageInterval, rageCount: 화나면 몇 갈래, rageSpread: 갈래 사이 각도(도),
 //                    rageSpeed: 화나면 이동 속도 배율, rageLabel: 화나면 바뀌는 머리 위 글자,
 //                    parryLines: 무기로 말풍선을 맞혀 깨뜨렸을 때 찍히는 글자 (하나를 고른다) }
+//   dash           있으면 가끔 멈춰 위로 솟았다가(예고) 주인공 쪽으로 돌진한다
+//                  { every(ms) 다음 돌진까지, range(px) 주인공이 이 안일 때만, telegraph(ms) 예고, time(ms) 돌진 시간,
+//                    speed(px/초) 돌진 속도, stretch 예고 때 위로 늘어나는 비율 }
 //   defeat         처치될 때 날아가는 연출 { text: 도장 글자, fx: 'fling' | 'stamp' | 'shrink' } (systems/Takedowns.js, 없으면 종이 조각만)
 //   defeatLine     보스를 잡았을 때 화면에 크게 뜨는 말 (없으면 "○○님 퇴근!")
 //   credit         시청자 아이디어면 { nickname, comment }, 아니면 null
 //                  credit이 있으면 등장할 때 "○○님의 [이름]" 이름표가 붙는다
 
 export const ENEMIES = [
+  // ── 시즌 2: 11층 실적 그래프 ──
+  {
+    // 막대그래프 몬스터. 가끔 멈춰서 위로 쭉 솟았다가(예고) 주인공 쪽으로 돌진한다 (dash)
+    id: 'sales-chart',
+    name: '실적 그래프',
+    label: '숫자 봐 봐',
+    labelTime: 1400,
+    art: 'sales-chart',
+    scale: 1.1,
+    hp: 6,
+    speed: 30,
+    contactDamage: 1,
+    xp: 3,
+    bodyWidth: 18,
+    bodyHeight: 9,
+    hitRadius: 13,
+    hop: { height: 3, duration: 640, squash: 0.2 },
+    dash: { every: 3600, range: 150, telegraph: 650, time: 420, speed: 190, stretch: 0.45 },
+    defeat: { text: '목표 하향', fx: 'stamp' },
+    credit: null,
+  },
+  {
+    // 실적 미달일 때 몰려오는 빨간 화살표 (층 규칙 salesTarget). 약하지만 빠르고 떼로 온다
+    id: 'sales-pressure',
+    name: '실적 압박',
+    label: '실적 미달!',
+    labelTime: 900,
+    art: 'sales-pressure',
+    scale: 0.8,
+    hp: 1,
+    speed: 64,
+    contactDamage: 1,
+    xp: 1,
+    bodyWidth: 12,
+    bodyHeight: 6,
+    hitRadius: 9,
+    hop: { height: 4, duration: 300, squash: 0.25 },
+    defeat: { text: '분발할게요', fx: 'fling' },
+    credit: null,
+  },
   // ── 시즌 2: 12층 콜센터 ──
   {
     // 안 받은 전화가 진상 고객이 되어 튀어나온다 (층 규칙 phoneCalls). 튼튼하고 끈질기다

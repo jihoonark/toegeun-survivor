@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { getEnemy } from '../data/enemies.js';
+import { BENEFITS } from '../data/benefits.js';
 import { addText } from './Text.js';
 import { s2 } from './View.js';
 
@@ -214,6 +215,96 @@ RULES.phoneCalls = class {
     scene.hud?.showWarning('전화 안 받았다! 진상 고객!', CONFIG.colors.danger);
     scene.events.emit('phone-missed', { x: c.x, y: c.y, count });
     return false;
+  }
+};
+
+// "실적 미달" (시즌 2 11층 실적 그래프): 시계 아래 실적 막대를 몬스터 처치로 채운다
+// 마감 시각(checks[].at 분)에 이번 구간 처치 수가 target 이상이면 "목표 달성!" + 혜택(reward), 모자라면 "실적 미달!" + 실적 압박 떼(penalty)
+// 마감이 지나면 막대는 0부터 다시 (다음 마감까지)
+//   { type: 'salesTarget', checks: [{ at, target }], eliteBonus: 보스·엘리트 처치 한 번에 채우는 칸,
+//     reward: [{ benefit: 혜택 id, count }], penalty: { enemy, count, radius(px) 주인공 둘레 이 거리에서 } }
+// 장면 이벤트 'sales-check' { index, count, target, ok }
+RULES.salesTarget = class {
+  constructor(scene, rule) {
+    this.scene = scene;
+    this.rule = rule;
+    this.index = 0;
+    this.count = 0;
+    this.view = null;
+    scene.events.on('enemy-killed', ({ def }) => {
+      if (this.index >= rule.checks.length || scene.ended) return;
+      this.count += def.boss || def.elite ? rule.eliteBonus : 1;
+    });
+  }
+
+  // 시계 바로 아래 막대 + 글자 (HUD 가 생긴 뒤에 처음 만든다)
+  ensureView() {
+    if (this.view || !this.scene.hud) return;
+    const S = CONFIG.sales;
+    const x = CONFIG.screen.width / 2;
+    const fix = (o) => o.setScrollFactor(0).setDepth(CONFIG.depth.hud);
+    this.view = {
+      gfx: fix(this.scene.add.graphics()),
+      label: fix(addText(this.scene, x, S.labelY, '', { size: 10, stroke: CONFIG.ui.bodyStroke })),
+    };
+    this.scene.hud.toastShift = S.toastShift;
+  }
+
+  draw(minutes) {
+    const S = CONFIG.sales;
+    const { gfx, label } = this.view;
+    const x0 = CONFIG.screen.width / 2 - S.width / 2;
+    gfx.clear();
+    const check = this.rule.checks[this.index];
+    if (!check) {
+      label.setText('📊 이번 달 실적 마감 끝');
+      return;
+    }
+    // 목표선은 막대의 targetAt 자리, 넘치면 끝까지
+    const k = Math.min(1, (this.count / check.target) * S.targetAt);
+    const ok = this.count >= check.target;
+    gfx.fillStyle(0x1a1420, 0.85).fillRect(x0 - 1, S.y - 1, S.width + 2, S.height + 2);
+    gfx.fillStyle(ok ? 0x5bd16a : 0xf0a040, 1).fillRect(x0, S.y, S.width * k, S.height);
+    const tx = x0 + S.width * S.targetAt;
+    gfx.fillStyle(0xe03a3a, 1).fillRect(tx - 1, S.y - 3, 2, S.height + 6);
+    const left = Math.max(0, check.at - minutes);
+    const clock = `17:${String(Math.floor(check.at)).padStart(2, '0')}`;
+    label.setText(`📊 실적 ${this.count}/${check.target} · ${clock} 마감${left < 3 ? '!' : ''}`);
+    label.setColor(ok ? CONFIG.colors.accent : left < 3 ? CONFIG.colors.danger : CONFIG.colors.text);
+  }
+
+  update(_delta, minutes, player) {
+    this.ensureView();
+    if (!this.view) return;
+    const check = this.rule.checks[this.index];
+    if (check && minutes >= check.at) this.settle(check, player);
+    this.draw(minutes);
+  }
+
+  settle(check, player) {
+    const scene = this.scene;
+    const r = this.rule;
+    const ok = this.count >= check.target;
+    scene.events.emit('sales-check', { index: this.index, count: this.count, target: check.target, ok });
+    if (ok) {
+      scene.hud.showWarning('🎉 목표 달성!', CONFIG.colors.accent);
+      scene.juice?.sfx.play('levelUp');
+      for (const { benefit, count } of r.reward) {
+        const def = BENEFITS.find((b) => b.id === benefit);
+        for (let i = 0; i < count; i++) scene.benefits.drop(def, player.x, player.y - 10, CONFIG.pickup.bossScatter);
+      }
+    } else {
+      scene.hud.showWarning('📉 실적 미달! 실적 압박 몰려온다', CONFIG.colors.danger, CONFIG.ui.bodyFontSize);
+      scene.juice?.sfx.play('alarm');
+      const def = getEnemy(r.penalty.enemy);
+      const { width: W, height: H } = scene.floor.map;
+      for (let i = 0; i < r.penalty.count; i++) {
+        const a = (i / r.penalty.count) * Math.PI * 2;
+        scene.spawner.spawnAt(def, Phaser.Math.Clamp(player.x + Math.cos(a) * r.penalty.radius, 8, W - 8), Phaser.Math.Clamp(player.y + Math.sin(a) * r.penalty.radius, 8, H - 8));
+      }
+    }
+    this.index++;
+    this.count = 0;
   }
 };
 

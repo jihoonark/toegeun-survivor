@@ -441,6 +441,96 @@ export const FLOORS = [
       },
     ],
   },
+  {
+    id: 11,
+    name: '11층',
+    zone: '영업팀',
+    intro: '마감까지 실적 목표선을 넘겨라',
+    theme: {
+      floor: { pattern: 'carpet', base: '#8a7258', dark: '#7a644c', light: '#9a8266' },
+      light: null,
+      music: 'game',
+      wall: 'sunset',
+      // 책상 그림: 계약서 쌓인 영업 책상 (public/s2/desk-sales.png)
+      desk: 'desk-sales',
+    },
+    map: {
+      width: 1000,
+      height: 620,
+      start: [500, 340],
+      desk: [500, 300],
+      stairs: [[60, 315], [940, 315], [500, 60], [500, 580]],
+      furniture: [
+        {
+          type: 'desk',
+          // 두 책상씩 마주 보는 섬 6개 (위 3, 아래 3). 섬 사이 통로는 넓게
+          positions: [
+            [172, 140], [228, 140], [172, 200], [228, 200],
+            [472, 140], [528, 140],
+            [772, 140], [828, 140], [772, 200], [828, 200],
+            [172, 440], [228, 440], [172, 500], [228, 500],
+            [472, 500], [528, 500],
+            [772, 440], [828, 440], [772, 500], [828, 500],
+          ],
+        },
+        { type: 'plant', positions: [[24, 40], [976, 40], [24, 600], [976, 600], [340, 40], [660, 40]] },
+        // 가운데 통로 양옆 실적 그래프 판, 섬 바깥쪽 영업 화이트보드 (시즌 2 그림만 있는 가구)
+        { type: 'graph-board', positions: [[340, 330], [660, 330]] },
+        { type: 'sales-whiteboard', positions: [[340, 600], [660, 600]] },
+      ],
+    },
+    // 12층과 같은 정도로 시작 (11층의 어려움은 실적 마감·돌진하는 그래프에서)
+    stages: [
+      { at: 0, interval: 1100, batch: [1, 1], hp: 1, speed: 1 },
+      { at: 10, interval: 950, batch: [1, 2], hp: 1.15, speed: 1.02 },
+      { at: 20, interval: 880, batch: [1, 2], hp: 1.25, speed: 1 },
+      { at: 30, interval: 740, batch: [1, 2], hp: 1.45, speed: 1.03 },
+      { at: 40, interval: 600, batch: [1, 2], hp: 1.7, speed: 1.06 },
+      { at: 50, interval: 480, batch: [2, 3], hp: 2, speed: 1.1 },
+      { at: 55, interval: 440, batch: [2, 3], hp: 2.05, speed: 1.12 },
+    ],
+    enemies: [
+      { id: 'email', weight: 1 },
+      { id: 'sales-chart', weight: 0.6, from: 3 },
+      { id: 'quote', weight: 0.5, from: 10 },
+      { id: 'meeting', weight: 0.3, from: 20 },
+      { id: 'postit', weight: 0.25, from: 25 },
+      { id: 'deadline', weight: 0.7, from: 48 },
+    ],
+    waves: [
+      { at: 3, type: 'line', count: 6, gap: 16, enemy: 'email' },
+      { at: 8, type: 'ring', count: 8 },
+      { at: 12, type: 'line', count: 6, gap: 20, enemy: 'sales-chart' },
+      { at: 22, type: 'ring', count: 10 },
+      { at: 38, type: 'ring', count: 12 },
+      { at: 42, type: 'line', count: 8, gap: 20, enemy: 'sales-chart' },
+      { at: 47, type: 'line', count: 10, gap: 18, enemy: 'quote' },
+      { at: 55, type: 'warning', warning: '퇴근 5분 전!' },
+      { at: 55.2, type: 'ring', count: 14 },
+    ],
+    // 17:30 옆 팀 과장(영업 버전), 17:46 한 번 더
+    elites: [
+      { id: 'neighbor-manager-sales', at: 30 },
+      { id: 'neighbor-manager-sales', at: 46 },
+    ],
+    rules: [
+      {
+        type: 'salesTarget',
+        // 마감 17:15 · 17:35 · 17:50. 목표는 그 구간에 처리할 업무 수
+        // (12-09 시험 봇 5판 구간별 처리: 1구간 10~79 가운데 15, 2구간 18~275 가운데 48, 3구간 103~295 가운데 193.
+        //  무기가 잘 풀리면 셋 다 넘고, 안 풀리면 앞 두 번은 못 넘는 정도로 25·70·150. 처음 60·110·110 은 1구간이 너무 높았다)
+        checks: [
+          { at: 15, target: 25 },
+          { at: 35, target: 70 },
+          { at: 50, target: 150 },
+        ],
+        eliteBonus: 10,
+        reward: [{ benefit: 'welfare', count: 3 }, { benefit: 'envelope', count: 2 }],
+        // 처음 12마리는 봇이 거의 안 맞음(5판 중 실적 압박에 맞은 것 2번) → 16마리
+        penalty: { enemy: 'sales-pressure', count: 16, radius: 150 },
+      },
+    ],
+  },
 ];
 
 export function getFloor(id) {

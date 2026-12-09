@@ -26,6 +26,8 @@ export const S2_IMAGES = [
   // 12층 콜센터 (floor12/cut12.py)
   'floor-12', 'desk-call', 'desk-ringing', 'target-board', 'coffee-station',
   'enemy-complaint', 'enemy-quote', 'enemy-quote-small',
+  // 11층 실적 그래프 (floor11/cut11.py)
+  'floor-11', 'desk-sales', 'graph-board', 'sales-whiteboard', 'enemy-sales-chart', 'enemy-sales-pressure',
   // 선배 NPC 걷기
   ...['down', 'up', 'side'].flatMap((dir) => [0, 1, 2, 3].map((i) => `npc-senior-walk-${dir}-${i}`)),
   // 상사 걷기·액션 자세 (art_src/season2/enemies/cut_boss_motion.py). 액션은 오른쪽을 본다

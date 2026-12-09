@@ -227,7 +227,8 @@ export default class Hud {
   // 시계 아래에 잠깐 뜨는 작은 알림 글자 (여러 개면 아래로 쌓인다)
   showNotice(message) {
     const t = CONFIG.hud.creditToast;
-    const y = CONFIG.hud.margin + t.offsetY + this.toasts * t.gap;
+    // toastShift: 시계 아래에 다른 막대(11층 실적 막대)가 있으면 그만큼 내린다
+    const y = CONFIG.hud.margin + t.offsetY + (this.toastShift ?? 0) + this.toasts * t.gap;
     const toast = addText(this.scene, CONFIG.screen.width / 2, y, message, {
       size: CONFIG.ui.smallFontSize,
       color: CONFIG.colors.accent,

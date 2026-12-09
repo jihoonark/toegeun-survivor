@@ -151,6 +151,23 @@ for (const elite of ELITES) {
   elite.label ??= elite.name;
 }
 
+// 11층 17:30 옆 팀 과장 재등장 (영업 버전): 기술은 같고, 영업 말투로 견적서를 떠넘긴다. 조금 더 튼튼하다
+const neighbor = ELITES.find((e) => e.id === 'neighbor-manager');
+ELITES.push({
+  ...neighbor,
+  id: 'neighbor-manager-sales',
+  name: '옆 팀 과장(영업)',
+  warning: '옆 팀 과장, 영업팀으로 옮겼다!',
+  defeatLine: '이번 달 숫자는 각자 채우시죠!',
+  hp: 90,
+  skill: {
+    ...neighbor.skill,
+    lines: ['이번 달 숫자 좀 나눠 가져요', '이 고객은 그쪽 담당이죠?', '견적은 그쪽이 내 주세요~', '실적은 우리 팀 거예요'],
+    filler: 'quote',
+  },
+  credit: null,
+});
+
 export function getElite(id) {
   const elite = ELITES.find((e) => e.id === id);
   if (!elite) throw new Error(`알 수 없는 엘리트: ${id}`);

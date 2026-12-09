@@ -49,6 +49,11 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     this.bombed = false;
     // 출입 통제 회오리에 감겨 도는 중 (주인공에게 닿아도 안 깎는다)
     this.held = false;
+    // 돌진 (data dash): null | 'charge'(솟는 예고) | 'run'. 첫 돌진은 조금씩 어긋나게
+    this.dashState = null;
+    this.dashLeft = def.dash ? def.dash.every * (0.5 + Math.random() * 0.5) : 0;
+    this.dashTimer = 0;
+    this.dashDir = null;
 
     this.enableBody(true, x, y, true, true);
     this.body.setSize(def.bodyWidth, def.bodyHeight);
@@ -82,6 +87,12 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
 
   chase(target) {
     if (this.knockLeft > 0 || this.flight) return; // 밀려나거나 날아가는 동안은 쫓지 않는다
+    if (this.dashState && this.stunLeft <= 0) {
+      // 솟는 동안 제자리, 돌진하는 동안 정해 둔 방향으로 곧장
+      if (this.dashState === 'charge') this.body.velocity.set(0, 0);
+      else this.body.velocity.set(this.dashDir.x * this.def.dash.speed, this.dashDir.y * this.def.dash.speed);
+      return;
+    }
     if (this.stunLeft > 0 || this.cast || (this.poseLeft > 0 && this.poseStill)) {
       this.body.velocity.set(0, 0); // 스테이플러에 고정된 동안은 제자리
       return;
@@ -165,6 +176,38 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     this.visual.setFlipX(flip);
   }
 
+  // 돌진 (data dash): 시간을 세고 상태를 바꾼다. 돌려주는 값은 몸 찌그러짐 (음수면 위로 늘어난다)
+  updateDash(delta) {
+    const d = this.def.dash;
+    if (!d || this.flight || this.stunLeft > 0) return 0;
+    const player = this.scene.player;
+    if (!this.dashState) {
+      this.dashLeft -= delta;
+      if (this.dashLeft > 0 || !player || Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y) > d.range) return 0;
+      this.dashState = 'charge';
+      this.dashTimer = d.telegraph;
+      this.visual.setTint(CONFIG.enemy.dashTint);
+      return 0;
+    }
+    this.dashTimer -= delta;
+    if (this.dashState === 'charge') {
+      if (this.dashTimer <= 0) {
+        // 돌진 방향은 예고가 끝나는 순간의 주인공 쪽 (예고 동안 비켜서면 피할 수 있다)
+        const a = Phaser.Math.Angle.Between(this.x, this.y, player.x, player.y);
+        this.dashDir = { x: Math.cos(a), y: Math.sin(a) };
+        this.dashState = 'run';
+        this.dashTimer = d.time;
+        this.restoreTint();
+      }
+      return -d.stretch * Math.min(1, 1 - this.dashTimer / d.telegraph);
+    }
+    if (this.dashTimer <= 0) {
+      this.dashState = null;
+      this.dashLeft = d.every;
+    }
+    return 0.15; // 돌진 중엔 살짝 납작하게
+  }
+
   // 위에서 한 대 맞음. 0이 되면 처치
   takeDamage(amount) {
     if (!this.active) return;
@@ -228,6 +271,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     }
 
     lift += this.lift;
+    squash += this.updateDash(delta);
     if (this.motion) this.pickMotionFrame(delta);
     const s = this.baseScale;
     const a = s * this.artScale;
