@@ -67,6 +67,11 @@ export const server = {
     return load().id ?? null;
   },
 
+  // 서버에 없는 사원(서버 기록을 지웠을 때)의 기기 열쇠를 버린다 → 다시 등록할 수 있다
+  forget() {
+    save({});
+  },
+
   async register(name) {
     const res = await call('POST', '/register', { name, test: TEST ? 1 : 0 });
     if (!res.error) save({ id: res.user.id, token: res.token, code: res.code });

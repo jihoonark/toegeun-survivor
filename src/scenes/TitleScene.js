@@ -227,6 +227,12 @@ export default class TitleScene extends Phaser.Scene {
   // 랭킹 서버와 맞추기: 이름만 있고 서버 등록이 안 됐으면 등록, 출석·다 본 공지 보상도 서버 장부에 (서버가 중복은 거른다)
   async syncServer() {
     if (!profile.name()) return;
+    // 서버에 이 기기 열쇠가 없으면(서버 사원 기록을 지웠다) 열쇠를 버리고 아래에서 같은 닉네임으로 다시 등록한다
+    // (사원증 코드로 다른 기기에 옮긴 경우도 401 이지만, 그때는 같은 닉네임이 서버에 있어 409 → 새 닉네임을 묻는다)
+    if (server.registered()) {
+      const me = await server.me();
+      if (me.status === 401) server.forget();
+    }
     if (!server.registered()) {
       const res = await server.register(profile.name());
       if (res.status === 409 || res.status === 400) {
