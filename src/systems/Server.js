@@ -128,6 +128,15 @@ export const server = {
     return call('POST', '/badge', { index });
   },
 
+  // 이어하기 저장 (systems/CloudSave.js): data = { 저장소 키: 글자 }
+  async saveUpload(data) {
+    return call('POST', '/save', { data });
+  },
+
+  async saveDownload() {
+    return call('GET', '/save');
+  },
+
   async search(q) {
     return call('GET', `/search?q=${encodeURIComponent(q)}${TEST ? '&test=1' : ''}`);
   },

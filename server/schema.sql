@@ -86,3 +86,11 @@ CREATE TABLE IF NOT EXISTS meta (
   key TEXT PRIMARY KEY,
   value TEXT
 );
+
+-- 12-09 이어하기 저장: 깬 층·지갑·강화·도감·프로필을 사원 계정에 (기기·브라우저를 바꿔도 이어진다)
+-- data 는 게임이 보낸 JSON 그대로 (게임 저장소 키 → 저장된 글자)
+CREATE TABLE IF NOT EXISTS saves (
+  user_id INTEGER PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);

@@ -85,7 +85,39 @@ async function route(request, env) {
   if (request.method === 'POST' && path === '/run/end') return runEnd(env, me, body);
   if (request.method === 'POST' && path === '/attend') return attend(env, me);
   if (request.method === 'POST' && path === '/notice') return notice(env, me, body);
+  if (request.method === 'GET' && path === '/save') return loadSave(env, me);
+  if (request.method === 'POST' && path === '/save') return storeSave(env, me, body);
   return fail(404, '없는 주소');
+}
+
+// ---------- 이어하기 저장 (12-09) ----------
+// 깬 층·지갑·강화·도감·프로필. 게임이 저장소 글자를 그대로 보내고, 받을 때 게임이 합친다 (systems/CloudSave.js)
+const SAVE_KEYS = new Set([
+  CONFIG.progress.storageKey,
+  CONFIG.benefits.storageKey,
+  CONFIG.shop.storageKey,
+  CONFIG.collection.storageKey,
+  CONFIG.profile.storageKey,
+]);
+const SAVE_MAX = 64 * 1024;
+
+async function loadSave(env, me) {
+  const row = await env.DB.prepare('SELECT data, updated_at FROM saves WHERE user_id = ?').bind(me.id).first();
+  return ok({ data: row ? JSON.parse(row.data) : null, updatedAt: row?.updated_at ?? 0 });
+}
+
+async function storeSave(env, me, body) {
+  const data = body.data;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return fail(400, '저장할 것이 없어요');
+  const clean = {};
+  for (const [k, v] of Object.entries(data)) if (SAVE_KEYS.has(k) && typeof v === 'string') clean[k] = v;
+  const text = JSON.stringify(clean);
+  if (text.length > SAVE_MAX) return fail(413, '저장이 너무 커요');
+  const t = now();
+  await env.DB.prepare('INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
+    .bind(me.id, text, t)
+    .run();
+  return ok({ updatedAt: t });
 }
 
 // ---------- 도우미 ----------

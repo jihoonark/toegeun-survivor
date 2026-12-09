@@ -514,7 +514,7 @@ export const CONFIG = {
       banned: ['시발', '씨발', 'ㅅㅂ', '병신', '개새', '좆', '존나', '지랄', '미친', '닥쳐', '꺼져', '섹스', 'fuck', 'shit', 'sex', '관리자', '운영자', 'admin'],
     },
     // 엘리베이터 왼쪽 위 프로필 칸 (px)
-    card: { x: 10, nameY: 14, levelY: 32, barY: 44, barWidth: 110, barHeight: 5, attendY: 60 },
+    card: { x: 10, nameY: 14, levelY: 32, barY: 44, barWidth: 110, barHeight: 5, attendY: 60, cloudGap: 13 },
     // 오른쪽 위 공지 버튼
     noticeButton: { x: 440, y: 18, width: 64, height: 20 },
   },

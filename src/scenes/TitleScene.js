@@ -15,6 +15,7 @@ import { profile } from '../systems/Profile.js';
 import { openNameDialog } from '../systems/NameDialog.js';
 import { UPDATES } from '../data/updates.js';
 import { server } from '../systems/Server.js';
+import { cloudSave } from '../systems/CloudSave.js';
 import { medalLabel, weeklyFloor } from '../data/challenge.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
@@ -81,6 +82,7 @@ export default class TitleScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
       this.refreshWallet();
       this.refreshProfile();
+      this.saveToCloud(); // 가게에서 샀거나 도감을 봤다
     });
 
     // 왼쪽 위: 내 프로필 칸 (닉네임 ✎, 근속 레벨, 출석), 오른쪽 위: 📢 공지 (시즌 2, 12-08)
@@ -121,7 +123,14 @@ export default class TitleScene extends Phaser.Scene {
     }
     UPDATES.filter((u) => !profile.noticeSeen(u.id)).reverse().forEach((u) => this.popups.push(() => this.openNotice(u, true)));
     this.time.delayedCall(250, () => this.nextPopup());
+    cloudSave.watch();
     this.syncServer();
+  }
+
+  // 이어하기 저장 (systems/CloudSave.js): 바뀐 것이 있으면 서버에 올리고 프로필 칸의 ☁️ 표시를 고친다
+  async saveToCloud() {
+    await cloudSave.upload();
+    if (this.sys.isActive() || this.scene.isPaused()) this.refreshProfile();
   }
 
   nextPopup() {
@@ -147,6 +156,7 @@ export default class TitleScene extends Phaser.Scene {
     this.levelText.setInteractive({ useHandCursor: true }).on('pointerup', () => this.openMyProfile());
     this.levelBar = this.add.graphics();
     this.attendText = addText(this, C.x, C.attendY, '', { size: 10, color: colors.textDim }).setOrigin(0, 0.5);
+    this.cloudText = addText(this, C.x, C.attendY + C.cloudGap, '', { size: 9, color: colors.textDim }).setOrigin(0, 0.5);
     this.refreshProfile();
   }
 
@@ -163,6 +173,11 @@ export default class TitleScene extends Phaser.Scene {
     this.levelBar.lineStyle(1, 0x1a1420).strokeRect(C.x, C.barY, C.barWidth, C.barHeight);
     const a = profile.attendance();
     this.attendText.setText(`📅 출석 연속 ${a.streak}일 · 이달 ${a.monthCount}일`);
+    // 이어하기 저장 상태 (systems/CloudSave.js). 등록 전이면 이 브라우저에만 남는다
+    const cloud = !server.registered()
+      ? '☁️ 사원 등록하면 기록이 서버에 저장돼요'
+      : ({ saved: '☁️ 서버에 저장됨', saving: '☁️ 저장 중…', offline: '☁️ 인터넷 연결되면 저장', moved: '☁️ 다른 기기로 옮겨짐 (이름 ✎ → 사원증 코드)' }[cloudSave.state()] ?? '☁️ 서버 저장 켜짐');
+    this.cloudText.setText(cloud);
   }
 
   // 닉네임 입력 창 (웹 입력란). first 면 꼭 정해야 닫힌다
@@ -193,13 +208,20 @@ export default class TitleScene extends Phaser.Scene {
         const res = await server.recover(code);
         if (res.error) return res.error;
         profile.setName(res.user.name);
+        // 서버에 둔 깬 층·지갑·강화·도감을 받아 이 기기 것과 합친다. 바뀌었으면 창을 닫은 뒤 화면을 새로 연다
+        this.reloadAfterName = await cloudSave.pull(res.user.name);
         this.syncBonuses();
         return null;
       },
     });
     this.naming = false;
+    if (this.reloadAfterName) {
+      window.location.reload();
+      return;
+    }
     this.scene.resume();
     if (first) this.afterPopup();
+    this.saveToCloud();
   }
 
   // 랭킹 서버와 맞추기: 이름만 있고 서버 등록이 안 됐으면 등록, 출석·다 본 공지 보상도 서버 장부에 (서버가 중복은 거른다)
@@ -215,6 +237,7 @@ export default class TitleScene extends Phaser.Scene {
       if (res.error) return;
     }
     this.syncBonuses();
+    this.saveToCloud();
   }
 
   async syncBonuses() {
