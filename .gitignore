@@ -31,3 +31,6 @@ art_src/**/*.jpg
 
 # 랭킹 서버 도구가 만드는 임시 폴더
 server/.wrangler/
+
+# 운영 DB 백업 (해시·기록이 들어 있음)
+server/backup/

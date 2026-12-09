@@ -272,6 +272,11 @@ export default class TitleScene extends Phaser.Scene {
       if (!this.scene.isPaused()) this.nextPopup();
       return;
     }
+    // 서버에서 기록을 옮겨 넣었으면 받아서 이 브라우저 것과 합치고 화면을 새로 연다
+    if (me.pull && (await cloudSave.pull(me.user?.name))) {
+      window.location.reload();
+      return;
+    }
     if (me.user && !me.user.email) {
       this.popups.unshift(() => this.openAccount('signup', { attach: true }));
       if (!this.scene.isPaused()) this.nextPopup();

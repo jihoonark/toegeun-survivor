@@ -116,6 +116,9 @@ async function storeSave(env, me, body) {
   for (const [k, v] of Object.entries(data)) if (SAVE_KEYS.has(k) && typeof v === 'string') clean[k] = v;
   const text = JSON.stringify(clean);
   if (text.length > SAVE_MAX) return fail(413, '저장이 너무 커요');
+  // 옮겨 넣은 기록을 게임이 아직 안 받아 갔으면 덮어쓰지 않는다 (/me 의 pull)
+  const pending = await env.DB.prepare('SELECT key FROM meta WHERE key = ?').bind(`pull:${me.id}`).first();
+  if (pending) return ok({ updatedAt: 0, pending: true });
   const t = now();
   await env.DB.prepare('INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
     .bind(me.id, text, t)
@@ -414,7 +417,9 @@ async function ensureAwards(env) {
 // 내 정보 + 아직 게임 지갑에 안 넣은 메달 보상
 async function meInfo(env, me) {
   const { results } = await env.DB.prepare('SELECT id, month, board, place, reward FROM awards WHERE user_id = ? AND claimed = 0').bind(me.id).all();
-  return ok({ user: publicUser(me, true), awards: results });
+  // 관리자가 서버 저장을 바꿔 넣었으면(예전 기록 옮기기) 한 번 pull: true → 게임이 받아서 합친다 (meta 'pull:<id>')
+  const flag = await env.DB.prepare('DELETE FROM meta WHERE key = ? RETURNING key').bind(`pull:${me.id}`).first();
+  return ok({ user: publicUser(me, true), awards: results, pull: !!flag });
 }
 
 async function claim(env, me) {
