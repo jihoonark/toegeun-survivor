@@ -175,8 +175,8 @@ export default class TitleScene extends Phaser.Scene {
     this.attendText.setText(`📅 출석 연속 ${a.streak}일 · 이달 ${a.monthCount}일`);
     // 이어하기 저장 상태 (systems/CloudSave.js). 등록 전이면 이 브라우저에만 남는다
     const cloud = !server.registered()
-      ? '☁️ 사원 등록하면 기록이 서버에 저장돼요'
-      : ({ saved: '☁️ 서버에 저장됨', saving: '☁️ 저장 중…', offline: '☁️ 인터넷 연결되면 저장', moved: '☁️ 다른 기기로 옮겨짐 (이름 ✎ → 사원증 코드)' }[cloudSave.state()] ?? '☁️ 서버 저장 켜짐');
+      ? '☁️ 등록하면 서버에 저장'
+      : ({ saved: '☁️ 서버에 저장됨', saving: '☁️ 저장 중…', offline: '☁️ 인터넷 연결되면 저장', moved: '☁️ 다른 기기로 옮겨짐' }[cloudSave.state()] ?? '☁️ 서버 저장 켜짐');
     this.cloudText.setText(cloud);
   }
 
