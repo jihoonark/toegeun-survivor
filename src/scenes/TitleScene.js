@@ -38,7 +38,7 @@ export default class TitleScene extends Phaser.Scene {
     const { ui, colors } = CONFIG;
     const E = ui.elevator;
 
-    addText(this, width / 2, E.titleY, '퇴근 서바이버', { size: ui.titleFontSize, color: colors.accent });
+    addText(this, width / 2, E.titleY, '퇴근서바이벌', { size: ui.titleFontSize, color: colors.accent });
     addText(this, width / 2, E.hintY, '엘리베이터 버튼을 눌러 출발', { size: ui.smallFontSize, color: colors.textDim });
 
     // 버튼판과 층 표시창

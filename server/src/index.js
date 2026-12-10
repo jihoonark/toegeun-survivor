@@ -1,4 +1,4 @@
-// 퇴근 서바이버 랭킹 서버 (시즌 2, 12-08). 클라우드플레어 워커스 + D1 (표는 ../schema.sql)
+// 퇴근서바이벌 랭킹 서버 (시즌 2, 12-08). 클라우드플레어 워커스 + D1 (표는 ../schema.sql)
 // 로그인: 비밀번호 없음. 닉네임으로 등록하면 기기 열쇠(token)와 사원증 코드(code)를 준다
 //   기기 열쇠: 그 기기에 저장, 요청마다 Authorization: Bearer <token>
 //   사원증 코드: 휴대폰을 바꿀 때 새 기기에서 입력하면 같은 사원으로 이어진다
@@ -67,7 +67,7 @@ async function route(request, env) {
   // 달이 바뀌었으면 지난달 1~3등 메달·보상부터 나눠 준다 (처음 들어오는 요청이 한 번)
   await ensureAwards(env);
 
-  if (request.method === 'GET' && path === '/') return ok({ name: '퇴근 서바이버 랭킹 서버', week: weekKey(), weeklyFloor: weeklyFloor() });
+  if (request.method === 'GET' && path === '/') return ok({ name: '퇴근서바이벌 랭킹 서버', week: weekKey(), weeklyFloor: weeklyFloor() });
   if (request.method === 'POST' && path === '/register') return register(env, body);
   if (request.method === 'POST' && path === '/recover') return recover(env, body);
   if (request.method === 'POST' && path === '/signup') return signup(env, body, await auth(env, request));

@@ -17,7 +17,7 @@ const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 //   1. 엘리베이터 1층 버튼에 불 → 문이 닫힌다
 //   2. 로비 출입문, 해 지는 거리. "18:00 칼퇴 성공"
 //   3. 이번 시즌 모은 것: 모은 연봉, 퇴근시킨 상사, 판 수
-//   4. "퇴근 서바이버 시즌 1 완결" + 크레딧 (data/credits.js)
+//   4. "퇴근서바이벌 시즌 1 완결" + 크레딧 (data/credits.js)
 // 받는 값: 결과 화면에 넘길 summary 그대로 (마지막에 [결과 보기]로 넘긴다)
 export default class EndingScene extends Phaser.Scene {
   constructor() {
@@ -117,7 +117,7 @@ export default class EndingScene extends Phaser.Scene {
     const { width, height } = CONFIG.screen;
     const { ui, colors } = CONFIG;
     layer.add(this.add.rectangle(0, 0, width, height, 0x1a1420).setOrigin(0));
-    this.text(layer, width / 2, height * 0.13, '퇴근 서바이버', { size: ui.titleFontSize, color: colors.accent });
+    this.text(layer, width / 2, height * 0.13, '퇴근서바이벌', { size: ui.titleFontSize, color: colors.accent });
     this.text(layer, width / 2, height * 0.27, '시즌 1 완결', { color: colors.text });
     CREDITS.forEach(({ role, name }, i) => {
       const y = height * 0.39 + i * CONFIG.ending.creditGap;

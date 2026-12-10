@@ -1,6 +1,6 @@
 {
-  "name": "퇴근 서바이버",
-  "short_name": "퇴근 서바이버",
+  "name": "퇴근서바이벌",
+  "short_name": "퇴근서바이벌",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
