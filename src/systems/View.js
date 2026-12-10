@@ -55,7 +55,7 @@ export function addHeroArt(scene, x, y, facing = 'down', { walk = false } = {}) 
   const image = scene.add.image(x, y, key(walk ? 0 : 3)).setOrigin(0.5, CONFIG.art.footOrigin).setScale(1 / RENDER);
   if (walk) {
     let frame = 0;
-    scene.time.addEvent({
+    const timer = scene.time.addEvent({
       delay: 1000 / CONFIG.art.walkFps,
       loop: true,
       callback: () => {
@@ -63,6 +63,9 @@ export function addHeroArt(scene, x, y, facing = 'down', { walk = false } = {}) 
         image.setTexture(key(frame));
       },
     });
+    // 그림이 지워지면(엔딩에서 다음 장면으로 넘어가며 layer 를 지운다) 타이머도 멈춘다
+    // (안 멈추면 지워진 그림을 바꾸다 오류가 나서 엔딩이 "이번 시즌 기록"에서 멈췄다, 12-10)
+    image.once(Phaser.GameObjects.Events.DESTROY, () => timer.remove());
   }
   return image;
 }
