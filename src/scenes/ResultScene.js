@@ -11,6 +11,7 @@ import { getFloor, FLOORS } from '../data/floors.js';
 import { profile } from '../systems/Profile.js';
 import { WALLETS, formatAmount } from '../data/benefits.js';
 import { wallet } from '../systems/Wallet.js';
+import { cloudSave } from '../systems/CloudSave.js';
 
 // 결과 화면: "칼퇴 성공" / "야근 확정", 처리한 업무 수, 버틴 시간
 // 칼퇴(계단 도착)면 그 층을 클리어로 저장하고, 다음 층이 있으면 [다음 층] [엘리베이터], 없으면 [다시하기] [엘리베이터]
@@ -96,6 +97,9 @@ export default class ResultScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', onKey(first));
     this.input.keyboard?.on('keydown-SPACE', onKey(first));
     this.input.keyboard?.on('keydown-ESC', onKey(toTitle));
+
+    // 깬 층·지갑·경험치를 바로 계정에 올린다 (엘리베이터로 안 돌아가고 창을 닫아도 남게, 12-10)
+    cloudSave.upload();
   }
 
   go(scene, data) {

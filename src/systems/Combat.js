@@ -33,12 +33,15 @@ export default class Combat {
   }
 
   // 시작 무기: 엘리베이터 '연봉 협상'에서 고른 무기 (없으면 weapons.js 에서 starter: true)
-  // bonus: 가게에서 산 시작 무기 데미지 배율 (이 무기에만)
-  addStarterWeapons(starter, bonus = 1) {
+  // bonus: 가게에서 산 시작 무기 데미지 배율, flat: 한 방에 더하는 데미지(게임 안 단위) (이 무기에만)
+  addStarterWeapons(starter, bonus = 1, flat = 0) {
     const list = starter ? [starter] : WEAPONS.filter((w) => w.starter);
     list.forEach((w) => this.addWeapon(w));
     const slot = starter && this.weapons.find((s) => s.def.id === starter.id);
-    if (slot) slot.bonus = bonus;
+    if (slot) {
+      slot.bonus = bonus;
+      slot.flat = flat;
+    }
   }
 
   // 이미 가진 무기인지 (진화한 무기는 원래 무기로도 센다)
@@ -98,7 +101,9 @@ export default class Combat {
       if (slot.cooldownLeft > 0) continue;
 
       const w = slot.stats;
-      const damage = w.damage * damageMultiplier * (slot.bonus ?? 1);
+      // 시작 무기 강화 배율·더하기(연봉 협상) + 퇴근 각성 중 더하기
+      const flat = (slot.flat ?? 0) + (this.scene.awaken?.attackBonus ?? 0);
+      const damage = w.damage * damageMultiplier * (slot.bonus ?? 1) + flat;
       // 시즌 2 동작 무기 (사원증 줄·레이저 안경). 점프 슬리퍼는 점프 버튼으로만 (systems/Jump.js)
       if (w.kind) {
         if (w.kind === 'stomp') {

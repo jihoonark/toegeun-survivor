@@ -121,7 +121,8 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     const v = this.visual;
     const A = CONFIG.art;
     this.walkTime += delta / 1000;
-    const base = 1 / RENDER;
+    // grow: 퇴근 각성 중 커지는 배율 (systems/Awaken.js). 그림만 커지고 맞는 판정은 그대로
+    const base = (1 / RENDER) * (this.grow ?? 1);
     let lift = 0;
     let angle = 0;
     let sy = 1;

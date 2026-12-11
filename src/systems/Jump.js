@@ -79,7 +79,7 @@ export default class Jump {
     p.jumpLift = 0;
     p.airborne = false;
     const w = this.stats;
-    const damage = w.damage * CONFIG.combat.damageMultiplier;
+    const damage = w.damage * CONFIG.combat.damageMultiplier + (this.scene.awaken?.attackBonus ?? 0);
     const radius = w.radius * this.grow;
     for (const e of this.combat.enemiesNear(p.x, p.y, radius)) {
       this.combat.strike(e, damage, w, p.x, p.y);

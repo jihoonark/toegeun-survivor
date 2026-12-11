@@ -57,7 +57,7 @@ export default class ShopScene extends Phaser.Scene {
     const { ui, colors } = CONFIG;
     const level = shop.level(item);
     let name = item.name;
-    if (!item.consumable && item.prices.length > 1) name += item.id === 'power' ? ` Lv${level + 1}` : ` (${level}/${item.prices.length})`;
+    if (!item.consumable && item.prices.length > 1) name += item.id === 'power' || item.id === 'powerPlus' ? ` Lv${level + 1}` : ` (${level}/${item.prices.length})`;
     addText(this, S.nameX, y - 8, name, { origin: 0 }).setOrigin(0, 0.5);
     addText(this, S.nameX, y + 8, item.desc, { size: ui.smallFontSize, color: colors.textDim }).setOrigin(0, 0.5);
 
@@ -74,7 +74,7 @@ export default class ShopScene extends Phaser.Scene {
     const S = CONFIG.shop;
     const { ui, colors } = CONFIG;
     const starter = shop.starter();
-    const shot = Math.round(statsAt(starter, 1).damage * CONFIG.combat.damageMultiplier * shop.starterMultiplier() * CONFIG.juice.damageNumber.displayScale);
+    const shot = Math.round((statsAt(starter, 1).damage * CONFIG.combat.damageMultiplier * shop.starterMultiplier() + shop.starterFlat()) * CONFIG.juice.damageNumber.displayScale);
     addText(this, S.nameX, S.starterY, `시작 무기: ${starter.name} · 한 발 ${shot}`, { size: ui.smallFontSize, color: colors.accent }).setOrigin(0, 0.5);
     const options = shop.starterOptions();
     if (options.length < 2) return;

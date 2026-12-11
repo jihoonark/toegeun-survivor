@@ -38,6 +38,23 @@ function fitZoom({ w, h }) {
   return { device: css * render, css };
 }
 
+// 한 프레임에서 오류가 나도 게임 전체가 멈추지 않게 (12-10)
+// Phaser 는 프레임 처리 중 오류가 나면 다음 프레임을 예약하지 못해 화면이 그대로 굳는다 (13층 엔딩 멈춤이 이랬다)
+// 오류는 콘솔에 한 번씩만 남기고 다음 프레임은 계속 돈다
+const stepFrame = Phaser.Game.prototype.step;
+const loggedErrors = new Set();
+Phaser.Game.prototype.step = function guardedStep(time, delta) {
+  try {
+    stepFrame.call(this, time, delta);
+  } catch (err) {
+    const key = String(err?.stack ?? err).slice(0, 300);
+    if (!loggedErrors.has(key)) {
+      loggedErrors.add(key);
+      console.error('프레임 오류 (게임은 계속)', err);
+    }
+  }
+};
+
 const area = visibleArea();
 const game = new Phaser.Game({
   type: Phaser.AUTO,

@@ -104,7 +104,7 @@ export default class GameScene extends Phaser.Scene {
     this.events.on('npc-hit', () => this.juice.sfx.play('hurt'));
     this.events.on('npc-defeated', ({ npc }) => this.hud.showNotice(npc.mode.defeatNotice));
     // HUD가 'weapon-added' 를 들은 뒤에 무기를 쥐어 credit 알림과 무기 칸이 맞게 한다
-    this.combat.addStarterWeapons(shop.starter(), 1 + this.perks.starterDamage);
+    this.combat.addStarterWeapons(shop.starter(), 1 + this.perks.starterDamage, shop.starterFlat(this.perks));
     this.setupHeldBomb(this.perks.bomb);
     // 시즌 2 필살기 "퇴근 각성" (처치 게이지, 오른쪽 아래 버튼·Q 키)
     this.awaken = new Awaken(this);
@@ -397,7 +397,7 @@ export default class GameScene extends Phaser.Scene {
     this.bombs.update(delta);
     this.combat.moves.update(delta);
     this.jump.update(delta);
-    this.awaken.update(time);
+    this.awaken.update(time, delta);
     this.benefits.update(delta);
     this.juice.trails(this.combat.projectiles, delta);
     this.hud.updateBoss();

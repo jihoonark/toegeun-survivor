@@ -32,22 +32,45 @@ export default class EndingScene extends Phaser.Scene {
     this.index = -1;
     this.layer = null;
     this.scenes = [this.elevator, this.street, this.season, this.credits];
+    this.leaving = false;
     const next = () => this.next();
     this.input.on('pointerdown', next);
     this.input.keyboard?.on('keydown-ENTER', (e) => !e.repeat && next());
     this.input.keyboard?.on('keydown-SPACE', (e) => !e.repeat && next());
+    this.input.keyboard?.on('keydown-ESC', (e) => !e.repeat && this.toResult());
     this.next();
+    // 어느 장면에서든 바로 결과 화면으로 (엔딩이 멈춰도 빠져나올 수 있게, 12-10)
+    const { width } = CONFIG.screen;
+    const skip = addText(this, width - 8, 10, '건너뛰기 ▶', { size: CONFIG.ui.smallFontSize, color: CONFIG.colors.textDim }).setOrigin(1, 0).setDepth(10);
+    skip.setInteractive({ useHandCursor: true }).on('pointerdown', (p, x, y, e) => {
+      e?.stopPropagation();
+      this.toResult();
+    });
+  }
+
+  toResult() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.timer?.remove();
+    this.scene.start('Result', this.summary);
   }
 
   next() {
-    if (this.index >= this.scenes.length - 1) return; // 마지막 장면은 버튼으로
+    if (this.leaving || this.index >= this.scenes.length - 1) return; // 마지막 장면은 버튼으로
     this.timer?.remove();
     this.layer?.destroy();
     this.tweens.killAll();
     this.index++;
     this.layer = this.add.container(0, 0);
     this.cameras.main.fadeIn(CONFIG.ending.fade);
-    this.scenes[this.index].call(this, this.layer);
+    try {
+      this.scenes[this.index].call(this, this.layer);
+    } catch (err) {
+      // 장면을 그리다 문제가 생기면 멈추지 말고 결과 화면으로
+      console.error('엔딩 장면 오류', err);
+      this.toResult();
+      return;
+    }
     if (this.index < this.scenes.length - 1) this.timer = this.time.delayedCall(CONFIG.ending.sceneTime, () => this.next());
   }
 
@@ -125,7 +148,7 @@ export default class EndingScene extends Phaser.Scene {
       this.text(layer, width / 2 + 8, y, name, { size: ui.smallFontSize, origin: 0 }).setOrigin(0, 0.5);
     });
     this.text(layer, width / 2, height * 0.75, '시즌 2 준비 중… 가게에서 더 키워 기록을 깨 보세요', { size: ui.smallFontSize, color: colors.textDim });
-    const b = addButton(this, width / 2, height * 0.87, '결과 보기', () => this.scene.start('Result', this.summary));
+    const b = addButton(this, width / 2, height * 0.87, '결과 보기', () => this.toResult());
     layer.add([b.box, b.text]);
   }
 }

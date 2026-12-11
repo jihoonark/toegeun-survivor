@@ -44,8 +44,14 @@ export const shop = {
     memory = null;
   },
 
+  // 가게에 보이는 항목. after 가 있는 항목은 앞 항목을 다 샀을 때 그 자리에 대신 나온다
   items(shopId) {
-    return SHOP_ITEMS.filter((i) => i.shop === shopId);
+    const maxed = (id) => {
+      const item = SHOP_ITEMS.find((i) => i.id === id);
+      return item && this.level(item) >= item.prices.length;
+    };
+    return SHOP_ITEMS.filter((i) => i.shop === shopId && (!i.after || maxed(i.after)))
+      .filter((i) => !SHOP_ITEMS.some((next) => next.after === i.id && maxed(i.id)));
   },
 
   // 영구 항목은 산 단계 수, 일회용은 담아 뒀으면 1
@@ -93,7 +99,7 @@ export const shop = {
   // 산 효과 합계 (영구 + 담아 둔 일회용)
   effects() {
     const data = load();
-    const total = { starterDamage: 0, maxMental: 0, startMental: 0, leave: 0, bomb: 0 };
+    const total = { starterDamage: 0, starterFlat: 0, maxMental: 0, startMental: 0, leave: 0, bomb: 0 };
     for (const item of SHOP_ITEMS) {
       const n = this.level(item);
       for (const [k, v] of Object.entries(item.effect ?? {})) total[k] = (total[k] ?? 0) + v * n;
@@ -105,6 +111,11 @@ export const shop = {
   // 시작 무기 데미지 배율 (가게 화면의 "한 발" 표시와 게임이 같은 값을 쓴다)
   starterMultiplier() {
     return 1 + this.effects().starterDamage;
+  },
+
+  // 시작 무기 한 방에 더하는 데미지 (게임 안 단위). effects 를 넘기면 그것으로 (판 시작 때 일회용을 비운 뒤)
+  starterFlat(effects = this.effects()) {
+    return (effects.starterFlat ?? 0) / CONFIG.juice.damageNumber.displayScale;
   },
 
   // 판을 시작할 때 한 번: 효과를 돌려주고 일회용은 쓴 것으로 비운다

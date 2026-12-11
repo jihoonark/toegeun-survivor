@@ -54,10 +54,21 @@ export const CONFIG = {
     button: { right: 72, bottom: 40, radius: 18 },
   },
 
-  // 필살기 "퇴근 각성" (systems/Awaken.js): 처치 need 마리마다 한 번. 쓰면 화면 안 일반 몬스터는 모두, 보스·엘리트는 최대 체력의 bossDamage 만큼
+  // 필살기 "퇴근 각성" (systems/Awaken.js): 처치 need 마리마다 한 번 (12-10 리메이크, 폭탄과 겹치지 않게)
+  // 쓰면 화면 안 몬스터 모두 blastDamage 피해 + 밀쳐냄 (knockback 세기·시간 ms)
+  // 그리고 duration ms 동안 주인공이 grow 배 커지고, 모든 무기 한 방 +attackBonus, 최대 멘탈 +mentalBonus (채워 준다)
+  // 데미지 숫자는 화면에 보이는 단위 (juice.damageNumber.displayScale 로 나눠 쓴다)
   awaken: {
     need: 120,
-    bossDamage: 0.3,
+    blastDamage: 40,
+    knockback: { strength: 420, duration: 320 },
+    duration: 15000,
+    grow: 1.4,
+    growTime: 300,
+    attackBonus: 10,
+    mentalBonus: 2,
+    // 각성 중 게이지 색 (남은 시간)
+    buffColor: 0xff6a3a,
     // 컷인: 멈추는 시간(ms), 들어오는 시간(ms), 글자
     pause: 1300,
     slideTime: 260,
