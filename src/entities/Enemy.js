@@ -29,6 +29,11 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     // fixedHp: 시간대 체력 배율을 받지 않는다 (13층 최종 보스처럼 나오는 시각이 정해진 몬스터)
     this.hp = Math.max(1, Math.round(def.hp * (def.fixedHp ? 1 : boost.hp)));
     this.maxHp = this.hp;
+    this.summon = null; // 단계마다 바뀌는 소환 (층 규칙 finalBoss). 없으면 def.summon
+    this.skill = null; // 단계마다 바뀌는 기술 (층 규칙 finalBoss). 풀에서 다시 나온 몬스터가 물려받지 않게
+    // 보스 단계 지키기 (층 규칙 finalBoss phaseGuard): hpFloor 아래로는 안 깎이고, guardLeft(ms) 동안은 피해를 안 받는다
+    this.hpFloor = 0;
+    this.guardLeft = 0;
     this.summonLeft = def.summon?.every ?? 0;
     this.age = 0;
     this.attackLeft = def.attack?.interval ?? 0;
@@ -129,7 +134,7 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
     this.body.velocity.set((dx / len) * strength, (dy / len) * strength);
   }
 
-  // 시즌 2 상사: kind('shoot' | 'fire' | 'cast') 에 맞는 액션 자세를 잠깐
+  // 시즌 2 상사: kind('shoot' | 'fire' | 'cast' | 'summon') 에 맞는 액션 자세를 잠깐
   // 잔소리(shoot)는 자주 쏘므로 걸으면서, 기술(fire)과 쉬는 액션은 멈춰서 (멈추는 시간이 쌓이면 난이도가 바뀐다)
   act(kind) {
     const pose = this.motion?.[kind];
@@ -211,7 +216,8 @@ export default class Enemy extends Phaser.Physics.Arcade.Image {
   // 위에서 한 대 맞음. 0이 되면 처치
   takeDamage(amount) {
     if (!this.active) return;
-    this.hp -= amount;
+    if (this.guardLeft > 0) return;
+    this.hp = Math.max(this.hpFloor, this.hp - amount);
     if (this.hp <= 0) this.kill();
   }
 

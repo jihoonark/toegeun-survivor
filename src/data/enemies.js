@@ -29,6 +29,7 @@
 //                    rageInterval, rageCount: 화나면 몇 갈래, rageSpread: 갈래 사이 각도(도),
 //                    rageSpeed: 화나면 이동 속도 배율, rageLabel: 화나면 바뀌는 머리 위 글자,
 //                    parryLines: 무기로 말풍선을 맞혀 깨뜨렸을 때 찍히는 글자 (하나를 고른다) }
+//                  count/spread: 화나기 전 갈래 수와 각도(없으면 1발), image: 말풍선 대신 날아가는 그림 이름, spin: 그림이 도는 빠르기(도/초)
 //   dash           있으면 가끔 멈춰 위로 솟았다가(예고) 주인공 쪽으로 돌진한다
 //                  { every(ms) 다음 돌진까지, range(px) 주인공이 이 안일 때만, telegraph(ms) 예고, time(ms) 돌진 시간,
 //                    speed(px/초) 돌진 속도, stretch 예고 때 위로 늘어나는 비율 }
@@ -38,6 +39,72 @@
 //                  credit이 있으면 등장할 때 "○○님의 [이름]" 이름표가 붙는다
 
 export const ENEMIES = [
+  // ── 시즌 2: 10층 영업왕 ──
+  {
+    // 10층 17:59 구역 보스. 시계가 멈춘 채 나오고, 퇴근시켜야 18:00 (층 규칙 finalBoss, data/floors.js 10층)
+    // 명함 부채꼴은 여기 attack, 계약서 서명 원과 회식 소환은 층 데이터 phases 에서 단계마다 바뀐다
+    id: 'sales-king',
+    name: '실적왕 과장',
+    label: '이번 달도 1등!',
+    art: 'sales-king',
+    scale: 1.8,
+    // 사람 12-15 "보스가 더 강해야": 600 → 1500, 두 번째 플레이도 "쉬운 느낌" → 1800 (2000 은 시험 봇이 공격력 7이어도 8판 중 2판)
+    hp: 1800,
+    fixedHp: true,
+    speed: 48,
+    contactDamage: 2,
+    xp: 80,
+    xpPieces: 14,
+    boss: true,
+    attack: {
+      lines: ['제 명함입니다', '한 장 받으세요'],
+      image: 'shot-card',
+      spin: 540,
+      interval: 1900,
+      count: 5,
+      spread: 20,
+      speed: 114,
+      damage: 1,
+      range: 280,
+      lifetime: 3000,
+      // 체력이 반 아래면 명함 7장
+      rageAfter: Infinity,
+      rageBelow: 0.5,
+      rageInterval: 1700,
+      rageCount: 7,
+      rageSpread: 19,
+      rageSpeed: 1.15,
+      rageLabel: '목표 초과 모드',
+      // 명함을 깰 때 글자는 안 찍는다 (한꺼번에 여러 장이라 글자가 보스를 덮었다)
+      parryLines: [],
+    },
+    knockbackScale: 0.05,
+    stunScale: 0.2,
+    bodyWidth: 24,
+    bodyHeight: 10,
+    hitRadius: 20,
+    hop: null,
+    defeatLine: '…자네가 이번 달 1등이야',
+    // 0 명함 던지기, 1 계약서 내밀기, 2 마이크 들고 "회식 가자"
+    motion: { shoot: 0, cast: 1, fire: 1, summon: 2, idle: [2] },
+    credit: null,
+  },
+  {
+    // 실적왕이 "회식 2차 가자!" 하면 몰려오는 노래방 마이크. 약하지만 조금 빠르다
+    id: 'company-dinner',
+    name: '회식 2차',
+    art: 'company-dinner',
+    hp: 5,
+    speed: 48,
+    contactDamage: 1,
+    xp: 2,
+    bodyWidth: 14,
+    bodyHeight: 8,
+    hitRadius: 11,
+    hop: { height: 6, duration: 360, squash: 0.25 },
+    defeat: { text: '먼저 갈게요', fx: 'fling' },
+    credit: null,
+  },
   // ── 시즌 2: 11층 실적 그래프 ──
   {
     // 막대그래프 몬스터. 가끔 멈춰서 위로 쭉 솟았다가(예고) 주인공 쪽으로 돌진한다 (dash)

@@ -30,7 +30,7 @@
 //               enemy: 나올 몬스터 id (없으면 그 시각에 나올 수 있는 몬스터 중에서 고른다)
 //               warning: 있으면 그 글자를 화면에 크게 띄운다 (ring 은 없어도 "전체 회신 폭탄!")
 //   elites    엘리트 등장 [{ id, at }] (src/data/elites.js)
-//   ending    true 면 이 층을 깼을 때 칼퇴 엔딩 장면 (시즌 마지막 층)
+//   ending    있으면 이 층을 깼을 때 칼퇴 엔딩 장면 'season1' | 'season2' (시즌 마지막 층, scenes/EndingScene.js)
 //   rules     특별 규칙 [{ type, ... }] (systems/FloorRules.js). 없으면 []
 
 export const FLOORS = [
@@ -218,7 +218,7 @@ export const FLOORS = [
     zone: '기획팀',
     intro: '해 진 기획팀 사무실. 17:59에 팀장님이 기다린다 (시즌 1 마지막 층)',
     // 깨면 칼퇴 엔딩 (scenes/EndingScene.js)
-    ending: true,
+    ending: 'season1',
     theme: {
       // 해가 지고 형광등이 반쯤 꺼진 사무실: 어두운 카펫에 푸른 밤빛을 덮는다
       floor: { pattern: 'carpet', base: '#3f4558', dark: '#353a4c', light: '#4a5166' },
@@ -528,6 +528,171 @@ export const FLOORS = [
         reward: [{ benefit: 'welfare', count: 3 }, { benefit: 'envelope', count: 2 }],
         // 처음 12마리는 봇이 거의 안 맞음(5판 중 실적 압박에 맞은 것 2번) → 16마리
         penalty: { enemy: 'sales-pressure', count: 16, radius: 150 },
+      },
+    ],
+  },
+  {
+    id: 10,
+    name: '10층',
+    zone: '영업팀',
+    intro: '트로피가 가득한 영업왕의 방. 17:59에 실적왕 과장이 기다린다 (시즌 2 마지막 층)',
+    // 깨면 시즌 2 엔딩과 실적왕 트로피 (scenes/EndingScene.js, data/challenge.js TROPHY_FLOOR)
+    ending: 'season2',
+    theme: {
+      floor: { pattern: 'carpet', base: '#8f7432', dark: '#7d6429', light: '#a0843c' },
+      light: null,
+      music: 'finale',
+      wall: 'sunset',
+      // 책상 그림: 금테 두른 임원 책상 (public/s2/desk-king.png)
+      desk: 'desk-king',
+    },
+    map: {
+      width: 1000,
+      height: 620,
+      start: [500, 340],
+      desk: [500, 300],
+      stairs: [[60, 315], [940, 315], [500, 60], [500, 580]],
+      furniture: [
+        {
+          type: 'desk',
+          // 가운데는 보스와 싸울 자리로 넓게 비워 둔다
+          positions: [
+            [220, 190], [276, 190], [724, 190], [780, 190],
+            [220, 460], [276, 460], [724, 460], [780, 460],
+          ],
+        },
+        // 위쪽 벽을 따라 트로피 진열장 (지나갈 수 없다). 아래쪽은 주인공이 가려지지 않게 낮은 트로피 받침. 계단 자리 앞은 비워 둔다
+        {
+          type: 'trophy-cabinet',
+          positions: [
+            [110, 56], [190, 56], [270, 56], [350, 56], [650, 56], [730, 56], [810, 56], [890, 56],
+          ],
+        },
+        { type: 'trophy-stand', positions: [[360, 240], [640, 240], [360, 420], [640, 420], [150, 606], [270, 606], [390, 606], [610, 606], [730, 606], [850, 606]] },
+        { type: 'plant', positions: [[24, 40], [976, 40], [24, 600], [976, 600]] },
+      ],
+    },
+    // 11층보다 조금 더 세게. 17:59 에 시계가 멈추면 한 번 치우고, 보스전 동안에도 일반 몬스터가 계속 온다 (평소의 3분의 1쯤)
+    stages: [
+      // 12-15 사람 "쉬운 느낌": 무기가 자란 뒤(17:20~)를 더 세게
+      { at: 0, interval: 1000, batch: [1, 1], hp: 1.05, speed: 1 },
+      { at: 10, interval: 860, batch: [1, 2], hp: 1.25, speed: 1.03 },
+      { at: 20, interval: 760, batch: [1, 2], hp: 1.5, speed: 1.05 },
+      { at: 30, interval: 610, batch: [1, 2], hp: 1.85, speed: 1.08 },
+      { at: 40, interval: 480, batch: [2, 2], hp: 2.3, speed: 1.12 },
+      { at: 50, interval: 400, batch: [2, 3], hp: 2.8, speed: 1.16 },
+      { at: 58.9, interval: 380, batch: [2, 3], hp: 2.9, speed: 1.16 },
+      { at: 59, interval: 900, batch: [1, 2], hp: 2.3, speed: 1.12 },
+    ],
+    // 12층 전화 손님과 11층 실적 몬스터가 섞여 나온다
+    enemies: [
+      { id: 'email', weight: 0.8 },
+      { id: 'quote', weight: 0.6, from: 3 },
+      { id: 'sales-chart', weight: 0.5, from: 6 },
+      { id: 'complaint', weight: 0.3, from: 18 },
+      { id: 'sales-pressure', weight: 0.4, from: 22 },
+      { id: 'meeting', weight: 0.25, from: 25 },
+      { id: 'deadline', weight: 0.7, from: 48 },
+    ],
+    waves: [
+      { at: 3, type: 'line', count: 6, gap: 16, enemy: 'email' },
+      { at: 8, type: 'ring', count: 8 },
+      { at: 13, type: 'line', count: 7, gap: 20, enemy: 'sales-chart' },
+      { at: 25, type: 'ring', count: 10 },
+      { at: 31, type: 'line', count: 8, gap: 16, enemy: 'complaint' },
+      { at: 36, type: 'ring', count: 12, enemy: 'sales-pressure' },
+      { at: 45, type: 'line', count: 10, gap: 18, enemy: 'quote' },
+      { at: 50, type: 'ring', count: 12 },
+      { at: 55, type: 'warning', warning: '퇴근 5분 전…?' },
+      { at: 55.2, type: 'ring', count: 14 },
+    ],
+    // 17:20 콜센터 팀장, 17:40 옆 팀 과장(영업)
+    elites: [
+      { id: 'callcenter-lead', at: 20 },
+      { id: 'neighbor-manager-sales', at: 40 },
+    ],
+    rules: [
+      {
+        // 17:59 에서 시계가 멈추고 실적왕 과장. 퇴근시켜야 18:00, 계단이 열린다
+        type: 'finalBoss',
+        at: 59,
+        enemy: 'sales-king',
+        warning: '17:59… 실적왕 과장 등장!',
+        clearField: true,
+        phaseGuard: 1200,
+        tempo: 1.08,
+        phases: [
+          {
+            // 처음부터: 계약서 서명 원. 주인공 발밑에 예고 → 다 찰 때 원 안이면 잠시 제자리
+            below: 1,
+            skill: {
+              type: 'spotlight',
+              first: 2500,
+              every: 3400,
+              telegraph: 950,
+              lines: ['여기 서명만 하시면 돼요', '딱 한 장이에요~', '계약서 보셨죠?'],
+              range: 300,
+              radius: 40,
+              color: 0xe01818,
+              icon: '✍️',
+              fill: [0.2, 0.55],
+              damage: 1,
+              // 1 이면 늘 주인공을 노린다
+              playerEvery: 1,
+              hold: 1000,
+              heldLabel: '계약서 서명 중…',
+              heldLine: '계약 감사합니다~!',
+            },
+          },
+          {
+            below: 0.7,
+            line: '회식 2차 가자!',
+            warning: '🎤 "회식 2차 가자!"',
+            spawn: { id: 'company-dinner', count: 10, radius: 60 },
+            summon: { id: 'company-dinner', count: 4, every: 4800, line: '한 명 더 불러!' },
+            skill: {
+              type: 'spotlight',
+              first: 2200,
+              every: 2900,
+              telegraph: 850,
+              lines: ['여기도 서명!', '특약이 하나 더 있어요', '오늘까지만 이 조건!'],
+              range: 300,
+              radius: 43,
+              color: 0xe01818,
+              icon: '✍️',
+              fill: [0.2, 0.55],
+              damage: 1,
+              playerEvery: 1,
+              hold: 1000,
+              heldLabel: '계약서 서명 중…',
+              heldLine: '계약 감사합니다~!',
+            },
+          },
+          {
+            below: 0.35,
+            line: '3차는 노래방이다!',
+            warning: '🎤 "3차는 노래방이다!"',
+            spawn: { id: 'company-dinner', count: 14, radius: 75 },
+            summon: { id: 'company-dinner', count: 5, every: 3800, line: '막차 끊겼어, 더 놀자!' },
+            skill: {
+              type: 'spotlight',
+              first: 1800,
+              every: 2400,
+              telegraph: 800,
+              lines: ['연간 계약 어때요?', '마지막 한 장!', '서명하면 보내 줄게'],
+              range: 320,
+              radius: 46,
+              color: 0xe01818,
+              icon: '✍️',
+              fill: [0.2, 0.55],
+              damage: 2,
+              playerEvery: 1,
+              hold: 1100,
+              heldLabel: '계약서 서명 중…',
+              heldLine: '계약 감사합니다~!',
+            },
+          },
+        ],
       },
     ],
   },

@@ -58,7 +58,7 @@ export const SKILLS = {
 
   // 돌아가며 지목 (회의 진행자): 차례마다 주인공 근처 몬스터 → … → playerEvery 번째엔 주인공 발밑에 노란 예고 원
   // 원이 다 차는 순간 원 안에 있으면 hold(ms) 동안 제자리 ("의견 말씀 중…"). 지목된 몬스터도 그동안 멈춘다
-  //   skill: { range, radius, playerEvery, hold, heldLabel, heldLine, color }
+  //   skill: { range, radius, playerEvery, hold, heldLabel, heldLine, color, icon: 원 가운데 글자 그림, damage: 묶일 때 멘탈 (없으면 0), fill: 원 안 진하기 [처음, 끝] }
   spotlight: {
     aim(elites, e, player) {
       const s = skillOf(e);
@@ -72,7 +72,7 @@ export const SKILLS = {
           .filter((o) => o.active && !o.def.boss && !o.def.elite && near(o) < s.range)
           .sort((a, b) => near(a) - near(b))[0];
       const target = other || player;
-      return { x: target.x, y: target.y, r: s.radius, color: s.color };
+      return { x: target.x, y: target.y, r: s.radius, color: s.color, icon: s.icon, fill: s.fill };
     },
     fire(elites, e, cast, player) {
       const s = skillOf(e);
@@ -82,6 +82,7 @@ export const SKILLS = {
       }
       if (inside(player)) {
         player.freeze(s.hold, s.heldLabel);
+        if (s.damage > 0) player.hurt(s.damage);
         elites.say(e, s.heldLine);
       }
       elites.scene.events.emit('elite-fire', { enemy: e });
@@ -140,6 +141,7 @@ export default class Elites {
     this.marks = [];
     this.gfx = scene.add.graphics().setDepth(CONFIG.depth.floor + 1);
     this.icons = [];
+    this.floorIcons = [];
     this.bubbles = [];
     // 날아가는 몬스터와, 떨어질 때 주인공을 맞히는 자리
     this.flights = [];
@@ -278,16 +280,22 @@ export default class Elites {
     this.gfx.clear();
     this.marks.length = 0;
     let used = 0;
+    let usedFloor = 0;
     for (const e of enemies.getChildren()) {
       if (!e.active || !e.cast) continue;
       const c = e.cast;
       const p = 1 - c.left / c.total;
       this.marks.push(c);
       const color = c.color ?? t.color;
-      this.gfx.fillStyle(color, Phaser.Math.Linear(t.fillFrom, t.fillTo, p)).fillCircle(c.x, c.y, c.r);
+      this.gfx.fillStyle(color, Phaser.Math.Linear(c.fill?.[0] ?? t.fillFrom, c.fill?.[1] ?? t.fillTo, p)).fillCircle(c.x, c.y, c.r);
       // 바깥 선은 고정, 안쪽 원이 바깥까지 차오르면 실행
       this.gfx.lineStyle(t.outerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, c.r);
       this.gfx.lineStyle(t.innerLine, color, t.lineAlpha).strokeCircle(c.x, c.y, Math.max(t.minRadius, c.r * p));
+      // 원 가운데 글자 그림 (계약서 서명 ✍️)
+      if (c.icon) {
+        const mark = (this.floorIcons[usedFloor++] ??= addText(this.scene, 0, 0, '', { size: t.floorIconSize, stroke: 0 }).setDepth(CONFIG.depth.floor + 2));
+        mark.setText(c.icon).setPosition(c.x, c.y).setVisible(true).setAlpha(0.5 + 0.5 * p);
+      }
       // 전화 줄 올가미: 팀장 손에서 예고 원까지 점점 진해지는 줄
       if (c.from) this.gfx.lineStyle(2, color, 0.3 + 0.6 * p).lineBetween(e.x, e.y - CONFIG.elite.cordHand * e.baseScale, c.x, c.y);
       const alertKey = artOr(this.scene, 'icon-alert', OFFICE_TEXTURES.alert);
@@ -301,6 +309,7 @@ export default class Elites {
       this.gfx.lineStyle(t.innerLine, t.color, t.lineAlpha).strokeCircle(l.x, l.y, l.r);
     }
     for (let i = used; i < this.icons.length; i++) this.icons[i].setVisible(false);
+    for (let i = usedFloor; i < this.floorIcons.length; i++) this.floorIcons[i].setVisible(false);
   }
 
   // 머리 위 대사 말풍선 (엘리트를 따라다니다 사라진다)

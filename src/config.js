@@ -115,6 +115,8 @@ export const CONFIG = {
     // 처음 열리는 시각(17:00 부터 분)과, 한 번 쓰면 다시 열리기까지(분)
     firstOpen: 3,
     cooldown: 8,
+    // 보스전에서 시계가 17:59 에 멈춰 있는 동안 남은 시간이 줄어드는 빠르기 (1 = 평소와 같다, 0.5 = 절반)
+    holdPace: 0.5,
     // 열린 직후 이 시간(ms) 동안 책상이 화면 밖이면 가장자리 화살표
     arrowTime: 6000,
     // 모니터로 확대: 얼마나(배), 얼마 동안(ms). 모니터는 책상 발밑에서 위로 monitorOffsetY
@@ -237,7 +239,7 @@ export const CONFIG = {
     // 전화 줄 올가미가 나가는 손 높이(발밑에서 px, 엘리트 크기 배율이 곱해진다)
     cordHand: 16,
     // 바닥 예고 원: 색, 바깥 선 투명도, 안쪽 채움 투명도(처음→실행 직전), 머리 옆 "!" 크기와 위치(발밑에서 px, 엘리트 크기 배율이 곱해진다)
-    telegraph: { color: 0xe03a3a, lineAlpha: 0.9, outerLine: 1, innerLine: 2, minRadius: 1, fillFrom: 0.06, fillTo: 0.32, iconScale: 1.5, iconOffsetX: 13, iconOffsetY: 30 },
+    telegraph: { color: 0xe03a3a, lineAlpha: 0.9, outerLine: 1, innerLine: 2, minRadius: 1, fillFrom: 0.06, fillTo: 0.32, iconScale: 1.5, iconOffsetX: 13, iconOffsetY: 30, floorIconSize: 22 },
     // 대사 말풍선: 높이(발밑에서 px, 크기 배율이 곱해진다), 떠 있는 시간(ms), 사라지는 시간(ms), 색, 글자 둘레 여백(px)
     bubble: { offsetY: 54, time: 1800, fade: 300, back: '#ffffff', color: '#1a1420', padX: 3, padY: 1 },
     // 던진 몬스터가 떨어질 때 화면 흔들림
@@ -288,6 +290,9 @@ export const CONFIG = {
     // 시즌 2 11층
     'graph-board': { width: 30, height: 8 },
     'sales-whiteboard': { width: 30, height: 8 },
+    // 시즌 2 10층 (진열장은 벽처럼 두껍게 막는다)
+    'trophy-cabinet': { width: 58, height: 14 },
+    'trophy-stand': { width: 18, height: 8 },
   },
 
   player: {
@@ -488,6 +493,8 @@ export const CONFIG = {
   ending: {
     // 장면마다 머무는 시간(ms), 넘어갈 때 밝아지는 시간
     sceneTime: 3000,
+    // 장면이 바뀐 직후 이 시간(ms) 동안은 눌러도 안 넘어간다 (연달아 눌러 장면을 못 보고 지나치지 않게)
+    tapDelay: 700,
     fade: 400,
     // 엘리베이터: 1층 버튼 크기, 불 들어오는 때, 문 닫히기 시작·걸리는 시간(ms)
     button: 18,
@@ -498,6 +505,11 @@ export const CONFIG = {
     sky: [0x5a4a8a, 0x9a5a8a, 0xe0786a, 0xf0a060, 0xffd28a],
     buildings: [[130, 40, 70], [180, 30, 100], [240, 50, 60], [320, 36, 110], [380, 60, 80], [440, 40, 50]],
     creditGap: 15,
+    // 시즌 2 엔딩 첫 장면: 실적왕이 트로피를 건넨다 (트로피가 건너오기 시작하는 때·걸리는 시간 ms, 주인공·실적왕 그림 크기 배율)
+    trophyDelay: 900,
+    trophyTime: 800,
+    heroScale: 2.2,
+    kingScale: 3.1,
   },
 
   // 진행 상황 저장 (systems/Progress.js): 클리어한 층을 이 브라우저에 기억하는 이름
@@ -510,7 +522,7 @@ export const CONFIG = {
   // 사내 도감 화면 (scenes/CodexScene.js). 칸은 가운데 좌표, 설명 칸은 왼쪽 위 좌표
   codexPanel: {
     titleY: 30, tabY: 52, tab: { width: 88, height: 18 }, tabGap: 4,
-    gridX: 66, gridY: 86, cell: 34, cellGap: 4, columns: 5,
+    gridX: 64, gridY: 86, cell: 32, cellGap: 4, columns: 5,
     detailX: 246, detailWidth: 186, detailHeight: 172, imageSize: 44,
   },
 

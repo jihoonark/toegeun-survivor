@@ -7,7 +7,7 @@ import Sfx from '../systems/Sfx.js';
 import { server } from '../systems/Server.js';
 import { levelOfXp } from '../systems/Profile.js';
 import { formatAmount } from '../data/benefits.js';
-import { MEDAL_MARKS, medalLabel, weeklyFloor } from '../data/challenge.js';
+import { TROPHY_MARK, hasTrophy, medalLabel, nameMarks, weeklyFloor } from '../data/challenge.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -54,9 +54,9 @@ export default class ProfileScene extends Phaser.Scene {
     const mine = u.id === server.id();
     const left = P.x + 24;
 
-    const badge = u.badge ? `${MEDAL_MARKS[u.badge.place] ?? ''} ` : '';
-    addText(this, width / 2, F.nameY, `${badge}${u.name}${mine ? ' (나)' : ''}`, { color: colors.accent });
-    if (u.badge) addText(this, width / 2, F.nameY + 16, medalLabel(u.badge), { size: 10, color: colors.textDim });
+    const titles = [u.badge && medalLabel(u.badge), hasTrophy(u.bestFloor) && `${TROPHY_MARK} 실적왕 트로피`].filter(Boolean);
+    addText(this, width / 2, F.nameY, `${nameMarks(u)}${u.name}${mine ? ' (나)' : ''}`, { color: colors.accent });
+    if (titles.length) addText(this, width / 2, F.nameY + 16, titles.join('  ·  '), { size: 10, color: colors.textDim });
 
     const lines = [
       `⭐ 근속 Lv ${levelOfXp(u.xp)}  (경험치 ${u.xp.toLocaleString('ko-KR')} · 전체 ${places.level}등)`,

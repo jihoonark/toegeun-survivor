@@ -96,6 +96,15 @@ CREATE TABLE IF NOT EXISTS saves (
   updated_at INTEGER NOT NULL
 );
 
+-- 12-15 저장 백업: 사원마다 저장한 날(한국 시각)의 마지막 기록을 최근 7일치 (되돌리는 법은 restore_save.sql)
+CREATE TABLE IF NOT EXISTS save_backups (
+  user_id INTEGER NOT NULL,
+  day TEXT NOT NULL,                  -- "2026-12-15"
+  data TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, day)
+);
+
 -- 12-10 이메일 계정 (이미 있는 표에는 아래 ALTER 를 한 번만 실행: migrate_2026-12-10.sql)
 -- users 에 email_key(소문자 이메일, 겹치면 안 됨)·pw_hash·pw_salt·fails(연속 틀린 수)·locked_until 을 더한다
 -- sessions: 로그인한 기기마다 열쇠 하나 (여러 기기에서 동시에 로그인)

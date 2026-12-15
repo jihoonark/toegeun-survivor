@@ -22,7 +22,8 @@ export default class ResultScene extends Phaser.Scene {
     super('Result');
   }
 
-  create({ result, floor, tasks, minutes, rank, benefits }) {
+  // opened: 판이 끝날 때 이미 저장하고 새로 열린 층 (GameScene.endShift). 없으면 여기서 저장
+  create({ result, floor, tasks, minutes, rank, benefits, opened: saved }) {
     fitCamera(this); // 시즌 2: 960x540 화면에 게임 좌표 480x270 을 꽉 채운다
     const { width, height } = CONFIG.screen;
     const { ui, colors } = CONFIG;
@@ -35,7 +36,7 @@ export default class ResultScene extends Phaser.Scene {
       color: clear ? colors.accent : colors.danger,
     });
     const floorName = getFloor(floor).name;
-    const opened = clear ? progress.markCleared(floor) : null;
+    const opened = clear ? (saved !== undefined ? saved : progress.markCleared(floor)) : null;
     let subtitle = `${floorName}에서 멘탈이 바닥났다… 오늘도 야근`;
     if (clear) subtitle = opened ? `${floorName} 클리어! ${getFloor(opened).name} 버튼에 불이 들어왔다` : `${floorName} 클리어!`;
     addText(this, width / 2, height * r.subtitleY, subtitle, { color: clear ? colors.text : colors.textDim });

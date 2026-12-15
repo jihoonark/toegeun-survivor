@@ -28,6 +28,8 @@ import Benefits from '../systems/Benefits.js';
 import { wallet } from '../systems/Wallet.js';
 import { server } from '../systems/Server.js';
 import { shop } from '../systems/Shop.js';
+import { progress } from '../systems/Progress.js';
+import { cloudSave } from '../systems/CloudSave.js';
 import FloorRules from '../systems/FloorRules.js';
 import { OFFICE_TEXTURES, floorTexture } from '../art/office.js';
 import { FLOORS, getFloor } from '../data/floors.js';
@@ -264,6 +266,11 @@ export default class GameScene extends Phaser.Scene {
     const summary = { result, floor: this.floor.id, tasks: this.tasksDone, minutes: this.shiftMinutes(), rank: this.promotion.rank };
     // 회사 혜택 정산: 칼퇴면 다, 야근이면 절반 (config benefits.keepOnOvertime)
     summary.benefits = { run: { ...this.benefits.run }, kept: wallet.settle(this.benefits.run, result === 'clear', this.bossesDown) };
+    // 깬 층은 여기서 바로 저장한다: 엔딩을 보다 창을 닫아도 남게 (시험 봇 판은 저장 안 함)
+    if (result === 'clear' && !window.__simRunning) {
+      summary.opened = progress.markCleared(this.floor.id);
+      cloudSave.upload();
+    }
     // 랭킹 서버에 이번 판 기록 (가져간 돈 기준). 서버가 시간·금액을 검사해 장부에 넣는다
     server.runEnd(this.serverRun, { result, minutes: summary.minutes, tasks: summary.tasks, ...summary.benefits.kept });
     this.events.emit('shift-end', summary);

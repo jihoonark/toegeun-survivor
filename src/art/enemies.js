@@ -366,6 +366,9 @@ const ENEMY_DRAWINGS = {
 export function enemyTexture(scene, art) {
   const s2Key = `s2-enemy-${art}`;
   if (scene.textures.exists(s2Key)) return s2Key;
+  // 걷기 그림만 있는 상사(콜센터 팀장·실적왕 과장)는 정면 서 있는 그림. 이게 없으면 도트 배율로 잡혀 두 배로 커진다
+  const walkKey = `${s2Key}-walk-down-3`;
+  if (scene.textures.exists(walkKey)) return walkKey;
   const key = PREFIX + art;
   return scene.textures.exists(key) ? key : DEFAULT_KEY;
 }

@@ -17,7 +17,7 @@ import { openAccountDialog } from '../systems/AccountDialog.js';
 import { UPDATES } from '../data/updates.js';
 import { server } from '../systems/Server.js';
 import { cloudSave } from '../systems/CloudSave.js';
-import { medalLabel, weeklyFloor } from '../data/challenge.js';
+import { TROPHY_FLOOR, TROPHY_MARK, medalLabel, weeklyFloor } from '../data/challenge.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -166,7 +166,7 @@ export default class TitleScene extends Phaser.Scene {
     if (!this.nameText) return;
     const C = CONFIG.profile.card;
     const name = profile.name();
-    this.nameText.setText(!server.registered() ? '👤 가입 / 로그인 ✎' : `👤 ${name || '이름 없음'} ✎`);
+    this.nameText.setText(!server.registered() ? '👤 가입 / 로그인 ✎' : `${progress.isCleared(TROPHY_FLOOR) ? TROPHY_MARK : '👤'} ${name || '이름 없음'} ✎`);
     const lv = profile.level();
     this.levelText.setText(`⭐ 근속 Lv ${lv.level}  ${lv.xp}/${lv.need}`);
     this.levelBar.clear();
@@ -450,9 +450,9 @@ export default class TitleScene extends Phaser.Scene {
     this.displayText.setText(`▼ ${id}`);
     this.infoName.setText(floor ? `${floor.name} · ${floor.zone}` : `${id}층`);
     let status;
-    const ending = FLOORS.find((f) => f.ending);
-    // 시즌 마지막 층을 깨면 바로 아래층 버튼에 "시즌 2 준비 중"
-    if (!floor && ending && id === ending.id - 1 && progress.isCleared(ending.id)) status = '🚧 시즌 2 준비 중';
+    const ending = FLOORS[FLOORS.length - 1];
+    // 마지막 층을 깨면 바로 아래층 버튼에 "시즌 3 준비 중"
+    if (!floor && id === ending.id - 1 && progress.isCleared(ending.id)) status = '🚧 시즌 3 회의실 층 준비 중';
     else if (!floor) status = '아직 공사 중인 층';
     else if (!progress.isOpen(id)) status = `🔒 ${progress.previousName(id)}을 클리어하면 열려요`;
     else if (progress.isCleared(id)) status = '✓ 클리어한 층';

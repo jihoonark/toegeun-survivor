@@ -150,11 +150,14 @@ export default class Spawner {
   // summon 이 있는 몬스터(보스)는 every 마다 둘레에 부하를 불러낸다
   summons(delta) {
     for (const e of this.enemies.getChildren()) {
-      const s = e.active && e.def.summon;
+      // 단계마다 부르는 몬스터가 바뀌는 보스는 enemy.summon (층 규칙 finalBoss)
+      const s = e.active && (e.summon ?? e.def.summon);
       if (!s) continue;
       e.summonLeft -= delta;
       if (e.summonLeft > 0) continue;
       e.summonLeft += s.every;
+      e.act?.('summon');
+      if (s.line) this.scene.elites?.say(e, s.line);
       const def = getEnemy(s.id);
       const r = CONFIG.spawn.summonRadius;
       for (let i = 0; i < s.count; i++) {

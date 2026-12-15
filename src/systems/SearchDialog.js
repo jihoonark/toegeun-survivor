@@ -1,10 +1,10 @@
 import { server } from './Server.js';
 import { levelOfXp } from './Profile.js';
+import { nameMarks } from '../data/challenge.js';
 
 // 🔎 닉네임 검색 창 (시즌 2, 12-08). 웹 입력란 + 결과 목록. 누른 사람의 사원 번호를 돌려준다 (닫으면 null)
 // 글자를 칠 때마다 잠깐 기다렸다가 서버에서 찾는다
 const FONT = "'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
-const MARKS = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 export function openSearchDialog() {
   return new Promise((resolve) => {
@@ -59,8 +59,7 @@ export function openSearchDialog() {
       list.replaceChildren();
       for (const u of res.list) {
         const row = document.createElement('button');
-        const badge = u.badge ? `${MARKS[u.badge.place] ?? ''} ` : '';
-        row.textContent = `${badge}${u.name}  ·  Lv ${levelOfXp(u.xp)}`;
+        row.textContent = `${nameMarks(u)}${u.name}  ·  Lv ${levelOfXp(u.xp)}`;
         css(row, { display: 'block', width: '100%', textAlign: 'left', fontFamily: FONT, fontSize: '16px', padding: '8px 10px', marginBottom: '4px', borderRadius: '6px', border: '1px solid #5a5468', background: '#3a3048', color: '#fff', cursor: 'pointer' });
         row.addEventListener('click', () => finish(u.id));
         list.append(row);

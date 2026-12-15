@@ -69,6 +69,10 @@ export default class Desk {
   update(delta, minutes, player, spawner) {
     if (this.transitioning) return true;
 
+    // 보스전으로 시계가 멈춰 있어도 (clockHold) 남은 시간은 계속 줄어든다
+    if (!this.ready && this.scene.clockHold != null && minutes >= this.scene.clockHold) {
+      this.readyAt -= (delta / this.scene.elapsedAt(1)) * CONFIG.desk.holdPace;
+    }
     if (!this.ready && minutes >= this.readyAt) this.setReady(true);
     if (!this.ready) this.label.setText(`내 자리 · ${Math.ceil(this.readyAt - minutes)}분 뒤`);
 

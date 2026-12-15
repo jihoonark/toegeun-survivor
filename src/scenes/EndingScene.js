@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
-import { fitCamera, addHeroArt } from '../systems/View.js';
+import { fitCamera, addHeroArt, s2, RENDER } from '../systems/View.js';
 import { addText } from '../systems/Text.js';
 import { addButton } from '../systems/Button.js';
 import { HERO } from '../art/hero.js';
@@ -8,16 +8,20 @@ import { music } from '../systems/Music.js';
 import Sfx from '../systems/Sfx.js';
 import { wallet } from '../systems/Wallet.js';
 import { formatAmount } from '../data/benefits.js';
+import { TROPHY_MARK } from '../data/challenge.js';
 import { CREDITS } from '../data/credits.js';
+import { getFloor } from '../data/floors.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
-// 칼퇴 엔딩 (5화, docs/5화_기획.md 4장): 시즌 1 마지막 층(층 데이터 ending: true)을 깨면 결과 화면 전에 나온다
+// 칼퇴 엔딩 (5화, docs/5화_기획.md 4장): 시즌 마지막 층(층 데이터 ending)을 깨면 결과 화면 전에 나온다
 // 장면 4개. 화면을 누르거나 Enter·Space 면 다음 장면, 가만히 있어도 config ending.sceneTime 뒤 넘어간다 (마지막 장면은 버튼)
+//   시즌 1 (13층)
 //   1. 엘리베이터 1층 버튼에 불 → 문이 닫힌다
 //   2. 로비 출입문, 해 지는 거리. "18:00 칼퇴 성공"
 //   3. 이번 시즌 모은 것: 모은 연봉, 퇴근시킨 상사, 판 수
 //   4. "퇴근서바이벌 시즌 1 완결" + 크레딧 (data/credits.js)
+//   시즌 2 (10층): 맨 앞에 실적왕 과장이 트로피를 건네는 장면
 // 받는 값: 결과 화면에 넘길 summary 그대로 (마지막에 [결과 보기]로 넘긴다)
 export default class EndingScene extends Phaser.Scene {
   constructor() {
@@ -31,9 +35,10 @@ export default class EndingScene extends Phaser.Scene {
     music.use(this).play('clear', { restart: true });
     this.index = -1;
     this.layer = null;
-    this.scenes = [this.elevator, this.street, this.season, this.credits];
+    this.season2 = getFloor(summary.floor).ending === 'season2';
+    this.scenes = [...(this.season2 ? [this.trophy] : []), this.elevator, this.street, this.season, this.credits];
     this.leaving = false;
-    const next = () => this.next();
+    const next = () => performance.now() - this.shownAt >= CONFIG.ending.tapDelay && this.next();
     this.input.on('pointerdown', next);
     this.input.keyboard?.on('keydown-ENTER', (e) => !e.repeat && next());
     this.input.keyboard?.on('keydown-SPACE', (e) => !e.repeat && next());
@@ -61,6 +66,7 @@ export default class EndingScene extends Phaser.Scene {
     this.layer?.destroy();
     this.tweens.killAll();
     this.index++;
+    this.shownAt = performance.now();
     this.layer = this.add.container(0, 0);
     this.cameras.main.fadeIn(CONFIG.ending.fade);
     try {
@@ -88,8 +94,19 @@ export default class EndingScene extends Phaser.Scene {
     const button = this.add.circle(width / 2, height * 0.42, E.button, 0x5a5468).setStrokeStyle(2, toColor(CONFIG.colors.outline));
     const label = addText(this, width / 2, height * 0.42, '1', { color: CONFIG.colors.outline, stroke: 0 });
     layer.add([button, label]);
-    this.text(layer, width / 2, height * 0.18, '1층', { color: CONFIG.colors.accent });
+    // 층 숫자가 내려가다 1층에서 멈춘다
+    const from = this.summary.floor ?? 2;
+    const sign = this.text(layer, width / 2, height * 0.18, `▼ ${from}층`, { size: CONFIG.ui.titleFontSize, color: CONFIG.colors.accent });
+    const ride = this.tweens.addCounter({
+      from,
+      to: 1,
+      delay: E.buttonDelay,
+      duration: E.doorDelay + E.doorTime - E.buttonDelay,
+      onUpdate: (tw) => sign.active && sign.setText(Math.round(tw.getValue()) > 1 ? `▼ ${Math.round(tw.getValue())}층` : '1층 로비'),
+    });
+    sign.once('destroy', () => ride.remove());
     this.time.delayedCall(E.buttonDelay, () => {
+      if (!button.active) return; // 벌써 다음 장면
       button.setFillStyle(0xffd23f);
       this.sfx.play('ping');
     });
@@ -97,8 +114,31 @@ export default class EndingScene extends Phaser.Scene {
     const left = this.add.rectangle(-doorW - 4, 0, doorW, height, 0xc9ccd6).setOrigin(0).setStrokeStyle(2, 0x8f94a3);
     const right = this.add.rectangle(width + 4, 0, doorW, height, 0xc9ccd6).setOrigin(0).setStrokeStyle(2, 0x8f94a3);
     layer.add([left, right]);
+    layer.bringToTop(sign);
     this.tweens.add({ targets: left, x: 0, delay: E.doorDelay, duration: E.doorTime, ease: 'Quad.inOut' });
     this.tweens.add({ targets: right, x: doorW, delay: E.doorDelay, duration: E.doorTime, ease: 'Quad.inOut' });
+  }
+
+  // 1 (시즌 2). 실적왕 과장이 트로피를 주인공에게 건넨다
+  trophy(layer) {
+    const { width, height } = CONFIG.screen;
+    const E = CONFIG.ending;
+    const floorY = height * 0.72;
+    layer.add(this.add.rectangle(0, 0, width, height, 0x3a2a48).setOrigin(0));
+    layer.add(this.add.rectangle(0, floorY - 24, width, height, 0x8f7432).setOrigin(0));
+    // 뒤쪽 진열장
+    const cabinet = s2(this, 'trophy-cabinet');
+    if (cabinet) [0.14, 0.32, 0.5, 0.68, 0.86].forEach((k) => layer.add(this.add.image(width * k, floorY - 20, cabinet).setOrigin(0.5, 1).setScale(1 / RENDER)));
+    const king = s2(this, 'enemy-sales-king-walk-side-3');
+    if (king) layer.add(this.add.image(width * 0.64, floorY + 20, king).setOrigin(0.5, 1).setFlipX(true).setScale(E.kingScale / RENDER));
+    const hero = s2(this, 'hero-walk-side-3');
+    if (hero) layer.add(this.add.image(width * 0.36, floorY + 20, hero).setOrigin(0.5, 1).setScale(E.heroScale / RENDER));
+    // 🏆 가 실적왕 손에서 주인공 머리 위로
+    const cup = this.text(layer, width * 0.58, floorY - 30, TROPHY_MARK, { size: 28, stroke: 0 });
+    this.tweens.add({ targets: cup, x: width * 0.36, y: floorY - 92, scale: 1.4, delay: E.trophyDelay, duration: E.trophyTime, ease: 'Quad.inOut' });
+    this.time.delayedCall(E.trophyDelay + E.trophyTime, () => this.index === 0 && this.sfx.play('levelUp'));
+    this.text(layer, width / 2, height * 0.14, '실적왕 과장: "…자네가 이번 달 1등이야"');
+    this.text(layer, width / 2, height * 0.9, `${TROPHY_MARK} 실적왕 트로피 획득! 랭킹·프로필 닉네임 옆에 붙어요`, { color: CONFIG.colors.accent });
   }
 
   // 2. 로비 출입문 밖, 해 지는 거리로 걸어 나간다
@@ -117,7 +157,7 @@ export default class EndingScene extends Phaser.Scene {
       ?? this.add.sprite(70, height * 0.74, HERO.texture).setOrigin(0.5, HERO.footY / HERO.size).play('hero-walk-side');
     layer.add(hero);
     this.tweens.add({ targets: hero, x: width * 0.62, duration: CONFIG.ending.sceneTime * 0.8 });
-    this.text(layer, width / 2, height * 0.2, '18:00 칼퇴 성공', { size: CONFIG.ui.titleFontSize, color: CONFIG.colors.accent });
+    this.text(layer, width / 2, height * 0.2, this.season2 ? '영업팀도 칼퇴 성공' : '18:00 칼퇴 성공', { size: CONFIG.ui.titleFontSize, color: CONFIG.colors.accent });
   }
 
   // 3. 이번 시즌 모은 것
@@ -135,19 +175,20 @@ export default class EndingScene extends Phaser.Scene {
     lines.forEach((line, i) => this.text(layer, width / 2, height * (0.4 + i * 0.14), line));
   }
 
-  // 4. 시즌 1 완결 + 크레딧
+  // 4. 시즌 완결 + 크레딧 + 다음 시즌 안내
   credits(layer) {
     const { width, height } = CONFIG.screen;
     const { ui, colors } = CONFIG;
     layer.add(this.add.rectangle(0, 0, width, height, 0x1a1420).setOrigin(0));
     this.text(layer, width / 2, height * 0.13, '퇴근서바이벌', { size: ui.titleFontSize, color: colors.accent });
-    this.text(layer, width / 2, height * 0.27, '시즌 1 완결', { color: colors.text });
+    this.text(layer, width / 2, height * 0.27, this.season2 ? '시즌 2 영업팀 완결' : '시즌 1 기획팀 완결', { color: colors.text });
     CREDITS.forEach(({ role, name }, i) => {
       const y = height * 0.39 + i * CONFIG.ending.creditGap;
       this.text(layer, width / 2 - 8, y, role, { size: ui.smallFontSize, color: colors.textDim, origin: 0 }).setOrigin(1, 0.5);
       this.text(layer, width / 2 + 8, y, name, { size: ui.smallFontSize, origin: 0 }).setOrigin(0, 0.5);
     });
-    this.text(layer, width / 2, height * 0.75, '시즌 2 준비 중… 가게에서 더 키워 기록을 깨 보세요', { size: ui.smallFontSize, color: colors.textDim });
+    const more = this.season2 ? '시즌 3 회의실 층 준비 중… 랭킹에서 기록을 겨뤄 보세요' : '시즌 2 영업팀이 12층부터 이어져요!';
+    this.text(layer, width / 2, height * 0.75, more, { size: ui.smallFontSize, color: colors.textDim });
     const b = addButton(this, width / 2, height * 0.87, '결과 보기', () => this.toResult());
     layer.add([b.box, b.text]);
   }

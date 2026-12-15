@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config.js';
 import { addText } from './Text.js';
+import { s2, RENDER } from './View.js';
 
 // 몬스터가 쏘는 공격 (팀장의 잔소리 말풍선)
 // 몬스터 데이터의 attack 이 있으면 interval 마다 사거리 안의 주인공에게 말풍선 하나를 날린다
 // 화가 나면(rageAfter 가 지나거나 체력이 rageBelow 아래) 더 자주, rageCount 갈래로 부채꼴 발사
+//
+// attack.image 가 있으면 말풍선 대신 그 그림(public/s2/<이름>.png)이 빙글빙글 날아간다 (10층 실적왕의 명함)
 //
 // 무기 투사체로 말풍선을 맞히면 깨진다 (맞받아치기). 그 자리에 attack.parryLines 중 하나가 도장처럼 찍힌다
 //
@@ -68,8 +71,8 @@ export default class EnemyShots {
     const a = e.def.attack;
     const from = e.getAimPoint();
     const base = Math.atan2(player.y - CONFIG.player.handHeight - from.y, player.x - from.x);
-    const count = e.raging ? a.rageCount : 1;
-    const spread = Phaser.Math.DegToRad(a.rageSpread);
+    const count = e.raging ? a.rageCount : (a.count ?? 1);
+    const spread = Phaser.Math.DegToRad(e.raging ? a.rageSpread : (a.spread ?? a.rageSpread));
     const line = Phaser.Utils.Array.GetRandom(a.lines);
     for (let i = 0; i < count; i++) {
       const angle = base + (i - (count - 1) / 2) * spread;
@@ -79,18 +82,27 @@ export default class EnemyShots {
 
   fire(x, y, angle, line, a) {
     const s = CONFIG.enemyShot;
-    let shot = this.pool.find((t) => !t.active);
+    const image = (a.image && s2(this.scene, a.image)) || null;
+    let shot = this.pool.find((t) => !t.active && t.imageKey === image);
+    if (!shot && image) {
+      shot = this.scene.add.image(0, 0, image).setScale(1 / RENDER).setDepth(CONFIG.depth.flying);
+      shot.imageKey = image;
+      this.pool.push(shot);
+    }
     if (!shot) {
       shot = addText(this.scene, 0, 0, '', { size: CONFIG.ui.smallFontSize, color: s.color, stroke: 0 })
         .setBackgroundColor(s.back)
         .setPadding(2, 1, 2, 1)
         .setDepth(CONFIG.depth.flying);
+      shot.imageKey = null;
       this.pool.push(shot);
     }
-    shot.setText(line).setPosition(x, y).setActive(true).setVisible(true).setAlpha(1);
+    if (!image) shot.setText(line);
+    shot.setPosition(x, y).setActive(true).setVisible(true).setAlpha(1);
     shot.vx = Math.cos(angle) * a.speed;
     shot.vy = Math.sin(angle) * a.speed;
     shot.life = a.lifetime;
+    shot.spin = image ? a.spin ?? 0 : 0;
     shot.damage = a.damage;
     shot.parryLines = a.parryLines;
     shot.spawnId = `shot-${++this.fired}`;
@@ -106,8 +118,9 @@ export default class EnemyShots {
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
       shot.life -= delta;
+      if (shot.spin) shot.angle += shot.spin * dt;
       if (shot.life < CONFIG.enemyShot.fadeTime) shot.setAlpha(Math.max(0, shot.life / CONFIG.enemyShot.fadeTime));
-      const hit = Math.abs(shot.x - px) < r + shot.width / 2 && Math.abs(shot.y - py) < r;
+      const hit = Math.abs(shot.x - px) < r + shot.displayWidth / 2 && Math.abs(shot.y - py) < r;
       if (hit) player.hurt(shot.damage);
       if (hit || shot.life <= 0) shot.setActive(false).setVisible(false);
     }

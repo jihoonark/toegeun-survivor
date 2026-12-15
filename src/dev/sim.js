@@ -194,7 +194,7 @@ export function installSim(game) {
     lastT = t;
   };
   async function run({ floor, bot = 'mover', tune, maxFrames = 60 * 60 * 12 } = {}) {
-    for (const s of game.scene.getScenes(true)) if (s.scene.key !== 'Game') s.scene.stop();
+    for (const s of game.scene.getScenes(false)) if (s.scene.key !== 'Game' && (s.sys.isActive() || s.sys.isPaused())) s.scene.stop();
     game.loop.sleep();
     window.__simRunning = true; // 빨리 감은 판은 랭킹 서버에 안 보낸다 (systems/Server.js)
     game.scene.start('Game', { floor });
@@ -309,7 +309,7 @@ export function installSim(game) {
   // 녹화·확인용: 봇이 피해 다니며 그 시각(17:00 부터 분)까지 빨리 감은 뒤 멈추지 않고 사람에게 넘긴다
   //   await __sim.jump({ floor: 15, minutes: 15.5 })   keepBot: true 면 봇이 계속 움직인다
   async function jump({ floor, minutes, bot = 'mover', tune, keepBot = false } = {}) {
-    for (const s of game.scene.getScenes(true)) if (s.scene.key !== 'Game') s.scene.stop();
+    for (const s of game.scene.getScenes(false)) if (s.scene.key !== 'Game' && (s.sys.isActive() || s.sys.isPaused())) s.scene.stop();
     game.loop.sleep();
     window.__simRunning = true; // 빨리 감은 판은 랭킹 서버에 안 보낸다 (systems/Server.js)
     game.scene.start('Game', { floor });

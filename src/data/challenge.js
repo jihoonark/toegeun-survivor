@@ -33,6 +33,17 @@ export function previousMonthKey(ms = Date.now()) {
   return d.toISOString().slice(0, 7);
 }
 
+// 실적왕 트로피: 10층(시즌 2 마지막 층)을 깬 사원의 닉네임 옆 🏆 (꾸미기만, 능력은 그대로)
+export const TROPHY_FLOOR = 10;
+export const TROPHY_MARK = '🏆';
+// bestFloor: 가장 아래까지 깬 층 번호 (작을수록 아래)
+export const hasTrophy = (bestFloor) => bestFloor != null && bestFloor <= TROPHY_FLOOR;
+// 닉네임 앞에 붙는 표시: 단 메달 + 트로피
+export function nameMarks(u) {
+  const marks = `${MEDAL_MARKS[u.badge?.place] ?? ''}${hasTrophy(u.bestFloor) ? TROPHY_MARK : ''}`;
+  return marks ? `${marks} ` : '';
+}
+
 // 메달 이름 "12월 돈 1등"
 export const BOARD_NAMES = { salary: '돈', welfare: '복지포인트', level: '레벨' };
 export const MEDAL_MARKS = { 1: '🥇', 2: '🥈', 3: '🥉' };

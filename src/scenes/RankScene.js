@@ -8,7 +8,7 @@ import { server } from '../systems/Server.js';
 import { levelOfXp } from '../systems/Profile.js';
 import { openSearchDialog } from '../systems/SearchDialog.js';
 import { formatAmount } from '../data/benefits.js';
-import { MEDAL_MARKS, weeklyFloor } from '../data/challenge.js';
+import { MEDAL_MARKS, nameMarks, weeklyFloor } from '../data/challenge.js';
 
 const toColor = (hex) => Phaser.Display.Color.HexStringToColor(hex).color;
 
@@ -103,9 +103,8 @@ export default class RankScene extends Phaser.Scene {
     const R = CONFIG.rankPanel;
     const size = CONFIG.ui.smallFontSize;
     const place = u.place ? `${MEDAL_MARKS[u.place] ?? ''}${u.place}` : '-';
-    const badge = u.badge ? `${MEDAL_MARKS[u.badge.place] ?? ''} ` : '';
     addText(this, R.placeX, y, place, { size, color }).setOrigin(1, 0.5);
-    const name = addText(this, R.nameX, y, `${badge}${u.name}${note ? `  (${note})` : ''}`, { size, color }).setOrigin(0, 0.5);
+    const name = addText(this, R.nameX, y, `${nameMarks(u)}${u.name}${note ? `  (${note})` : ''}`, { size, color }).setOrigin(0, 0.5);
     addText(this, R.valueX, y, def.value(u.value ?? 0, this.period), { size, color }).setOrigin(1, 0.5);
     // 이름 줄을 누르면 프로필
     const hit = this.add.rectangle(CONFIG.screen.width / 2, y, CONFIG.noticePanel.width - 24, R.rowGap, 0xffffff, 0.001).setInteractive({ useHandCursor: true });

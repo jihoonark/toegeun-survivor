@@ -7,7 +7,7 @@
 import { CONFIG } from '../../src/config.js';
 import { checkName } from '../../src/systems/Profile.js';
 import { UPDATES } from '../../src/data/updates.js';
-import { weekKey, weeklyFloor, monthKey, previousMonthKey } from '../../src/data/challenge.js';
+import { TROPHY_FLOOR, hasTrophy, weekKey, weeklyFloor, monthKey, previousMonthKey } from '../../src/data/challenge.js';
 
 const ORIGINS = ['https://jihoonark.github.io', 'http://localhost:5180', 'http://127.0.0.1:5180'];
 
@@ -103,6 +103,8 @@ const SAVE_KEYS = new Set([
   CONFIG.profile.storageKey,
 ]);
 const SAVE_MAX = 64 * 1024;
+// 저장한 날 기준으로 며칠치를 따로 보관하는지 (save_backups)
+const BACKUP_DAYS = 7;
 
 async function loadSave(env, me) {
   const row = await env.DB.prepare('SELECT data, updated_at FROM saves WHERE user_id = ?').bind(me.id).first();
@@ -123,7 +125,32 @@ async function storeSave(env, me, body) {
   await env.DB.prepare('INSERT INTO saves (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
     .bind(me.id, text, t)
     .run();
+  await afterSave(env, me, clean, text, t);
   return ok({ updatedAt: t });
+}
+
+// 저장한 뒤 곁일: 오늘 치 백업, 실적왕 트로피. 여기서 잘못돼도 저장은 이미 끝났으므로 게임에는 성공으로 답한다
+async function afterSave(env, me, clean, text, t) {
+  try {
+    // 오늘 줄은 마지막 저장으로 덮고, 저장한 날이 7일을 넘으면 오래된 날부터 지운다
+    // (며칠 쉬어도 마지막 7일치가 남게 날짜가 아니라 저장한 날 수로 센다)
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO save_backups (user_id, day, data, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, day) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
+        .bind(me.id, koreaDay(t), text, t),
+      env.DB.prepare('DELETE FROM save_backups WHERE user_id = ?1 AND day NOT IN (SELECT day FROM save_backups WHERE user_id = ?1 ORDER BY day DESC LIMIT ?2)').bind(me.id, BACKUP_DAYS),
+    ]);
+  } catch (e) {
+    console.error('저장 백업 실패', e);
+  }
+  try {
+    // 판 기록이 인터넷 끊김 등으로 빠졌어도, 저장에 10층을 깬 것이 있으면 트로피가 붙게 (가장 아래 층을 맞춘다)
+    const cleared = JSON.parse(clean[CONFIG.progress.storageKey] ?? '{}').cleared;
+    if (!hasTrophy(me.best_floor) && Array.isArray(cleared) && cleared.includes(TROPHY_FLOOR)) {
+      await env.DB.prepare('UPDATE users SET best_floor = ? WHERE id = ?').bind(TROPHY_FLOOR, me.id).run();
+    }
+  } catch (e) {
+    console.error('트로피 확인 실패', e);
+  }
 }
 
 // ---------- 도우미 ----------
